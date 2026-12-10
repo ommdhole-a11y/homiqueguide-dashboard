@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil } from 'lucide-react';
+import { app, fileUrl } from '../../lib/api';
+import { inr, timeAgo } from '../../lib/format';
+import { STATE, publicUrl } from '../../lib/listing';
+import { PageHeader, Badge, Empty, Loading, Tabs, Pager, useLoad, ErrorBox, Modal } from '../../components/kit';
+import { Alert } from '../../components/ui';
+
+const FILTERS = [
+  { value: '', label: 'All' },
+  { value: 'live', label: 'Live' },
+  { value: 'in_review', label: 'In review' },
+  { value: 'draft', label: 'Drafts' },
+  { value: 'paused', label: 'Paused' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'sold', label: 'Sold' },
+];
+
+function Actions({ p, onDone, onError }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const navigate = useNavigate();
+  const act = async (fn) => {
+    setOpen(false);
+    try {
+      await fn();
+      onDone();
+    } catch (e) {
+      onError(e.message);
+    }
+  };
+  if (!p.canEdit) return null;
+  return (
+    <div className="relative">
+      <button className="rounded-lg p-2 text-muted hover:bg-slate-100" onClick={() => setOpen((o) => !o)} aria-label={`Actions for ${p.title}`} aria-haspopup="menu">
+        <MoreHorizontal className="h-5 w-5" />
+      </button>
+      {open && (
+        <>
+          <button className="fixed inset-0 z-20 cursor-default" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} />
+          <div role="menu" className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lift">
+            <button role="menuitem" className="menu-item" onClick={() => navigate(`/properties/${p.id}`)}><Pencil className="h-4 w-4" /> Edit</button>
+            {p.state === 'live' && <a role="menuitem" className="menu-item" href={publicUrl(p)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> View on website</a>}
+            {p.state === 'live' && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/pause`))}><Pause className="h-4 w-4" /> Pause</button>}
+            {p.state === 'paused' && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/resume`))}><Play className="h-4 w-4" /> Resume</button>}
+            {['live', 'paused'].includes(p.state) && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/mark-sold`))}><BadgeCheck className="h-4 w-4" /> Mark as {p.purpose === 'rent' ? 'rented' : 'sold'}</button>}
+            <button role="menuitem" className="menu-item" onClick={() => act(async () => navigate(`/properties/${(await app.post(`/properties/${p.id}/duplicate`)).data.id}`))}><Copy className="h-4 w-4" /> Duplicate</button>
+            <button role="menuitem" className="menu-item text-danger" onClick={() => { setOpen(false); setConfirm(true); }}><Trash2 className="h-4 w-4" /> Delete</button>
+          </div>
+        </>
+      )}
+      <Modal
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title="Delete this listing?"
+        footer={
+          <>
+            <button className="btn-outline" onClick={() => setConfirm(false)}>Cancel</button>
+            <button className="btn-danger" onClick={() => { setConfirm(false); act(() => app.del(`/properties/${p.id}`)); }}>Delete listing</button>
+          </>
+        }
+      >
+        <p className="text-sm text-body">“{p.title}” will be removed from the website and your list. Its leads stay in your Leads page.</p>
+      </Modal>
+    </div>
+  );
+}
+
+export default function PropertiesList() {
+  const [params] = useSearchParams();
+  const [state, setState] = useState(params.get('state') || '');
+  const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [actionError, setActionError] = useState('');
+  const { data, error, loading, reload } = useLoad(() => app.get('/properties', { state, q: search, page, limit: 20 }), [state, search, page]);
+
+  return (
+    <div>
+      <PageHeader
+        title="My properties"
+        subtitle="Create listings, send them for review and track how they perform."
+        actions={<Link to="/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> Post a property</Link>}
+      />
+      <Tabs tabs={FILTERS} value={state} onChange={(v) => { setState(v); setPage(1); }} />
+      <form className="relative mb-4 max-w-md" onSubmit={(e) => { e.preventDefault(); setSearch(q); setPage(1); }}>
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input className="input pl-10" placeholder="Search title, locality or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search listings" />
+      </form>
+      {actionError && <div className="mb-4"><Alert>{actionError}</Alert></div>}
+      <div className="card overflow-hidden">
+        {loading && !data ? (
+          <Loading />
+        ) : error ? (
+          <div className="p-5"><ErrorBox error={error} onRetry={reload} /></div>
+        ) : !data.data.length ? (
+          <Empty Icon={Building} title={state || search ? 'No listings match' : 'No listings yet'} action={!state && !search && <Link to="/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> Post your first property</Link>}>
+            {!state && !search && 'Add photos, price and details. Our team reviews each listing before it goes live.'}
+          </Empty>
+        ) : (
+          <>
+            <ul className="divide-y divide-slate-100">
+              {data.data.map((p) => (
+                <li key={p.id} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
+                  <Link to={`/properties/${p.id}`} className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    {p.coverUrl ? <img src={fileUrl(p.coverUrl.replace('.webp', '-640.webp'))} alt="" className="h-full w-full object-cover" loading="lazy" onError={(e) => { e.currentTarget.src = fileUrl(p.coverUrl); }} /> : <Building className="m-auto mt-5 h-6 w-6 text-slate-300" />}
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/properties/${p.id}`} className="truncate font-semibold text-heading hover:text-primary">{p.title}</Link>
+                      <Badge tone={STATE[p.state]?.tone}>{STATE[p.state]?.label || p.state}</Badge>
+                    </div>
+                    <p className="mt-0.5 truncate text-[13px] text-muted">
+                      {[p.locality, p.city].filter(Boolean).join(', ') || 'Location not set'} · {p.purpose === 'rent' ? 'Rent' : 'Sale'} · {p.price ? inr(p.price) : 'No price'}
+                    </p>
+                    <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
+                      <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> {p.views} views</span>
+                      <Link to={`/leads?propertyId=${p.id}`} className="inline-flex items-center gap-1 hover:text-primary"><Users2 className="h-3.5 w-3.5" /> {p.leadCount} leads</Link>
+                      <span>Updated {timeAgo(p.updatedAt)}</span>
+                    </p>
+                  </div>
+                  <Actions p={p} onDone={reload} onError={setActionError} />
+                </li>
+              ))}
+            </ul>
+            <Pager page={page} total={data.total} limit={data.limit} onChange={setPage} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

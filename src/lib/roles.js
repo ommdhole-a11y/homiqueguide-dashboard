@@ -13,3 +13,26 @@ export const ACCOUNT_TYPES = [
 ];
 
 export const roleLabel = (key) => ACCOUNT_TYPES.find((t) => t.key === key)?.label || 'Member';
+
+export const LISTING_ROLES = ['owner', 'agent', 'broker', 'agency', 'developer'];
+export const SEEKER_ROLES = ['buyer', 'tenant'];
+
+// Which dashboard sections a role sees. The API checks access again on every
+// request; this only decides what to show.
+export function sectionsFor(account) {
+  const role = account.activeRole;
+  const orgs = account.organizations || [];
+  const inOrg = orgs.length > 0;
+  const devOrg = orgs.find((o) => o.type === 'developer');
+  const agencyOrg = orgs.find((o) => o.type === 'agency');
+  const s = new Set(['overview', 'notifications']);
+  if (SEEKER_ROLES.includes(role)) ['saved', 'enquiries'].forEach((x) => s.add(x));
+  if (LISTING_ROLES.includes(role) || (inOrg && role !== 'channel_partner' && !SEEKER_ROLES.includes(role))) {
+    ['properties', 'leads', 'visits', 'followups', 'analytics'].forEach((x) => s.add(x));
+  }
+  if ((role === 'agency' || role === 'agent') && agencyOrg) s.add('team');
+  if ((role === 'developer' || role === 'agent') && devOrg) ['team', 'projects', 'partners'].forEach((x) => s.add(x));
+  if (role === 'channel_partner') ['partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
+  if (['agent', 'broker', 'agency', 'developer', 'channel_partner'].includes(role)) s.add('verification');
+  return s;
+}

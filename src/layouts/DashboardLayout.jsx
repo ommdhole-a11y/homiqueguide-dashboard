@@ -1,16 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, UserRound, ShieldCheck, LogOut, Menu, X, ChevronDown, ExternalLink } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard, UserRound, ShieldCheck, LogOut, Menu, X, ChevronDown, ExternalLink, Building, Users2, CalendarDays,
+  BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Handshake, Wallet, BadgeCheck, ListChecks,
+  Repeat, Check,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Logo } from '../components/ui';
-import { roleLabel } from '../lib/roles';
-import { SITE_URL } from '../lib/api';
+import { roleLabel, sectionsFor } from '../lib/roles';
+import { SITE_URL, app } from '../lib/api';
 
-// Only modules that work today appear here; each phase adds its own items.
+// Every item maps to a section; sectionsFor() decides which ones a role sees.
 const NAV = [
-  { to: '/', label: 'Overview', Icon: LayoutDashboard, end: true },
-  { to: '/settings/profile', label: 'Profile', Icon: UserRound },
-  { to: '/settings/security', label: 'Login & security', Icon: ShieldCheck },
+  { key: 'overview', to: '/', label: 'Overview', Icon: LayoutDashboard, end: true },
+  { key: 'saved', to: '/saved', label: 'Saved properties', Icon: Heart },
+  { key: 'enquiries', to: '/enquiries', label: 'My enquiries', Icon: MessageSquareText },
+  { key: 'properties', to: '/properties', label: 'My properties', Icon: Building },
+  { key: 'leads', to: '/leads', label: 'Leads', Icon: Users2 },
+  { key: 'visits', to: '/visits', label: 'Site visits', Icon: CalendarDays },
+  { key: 'followups', to: '/follow-ups', label: 'Follow-ups', Icon: ListChecks },
+  { key: 'analytics', to: '/analytics', label: 'Analytics', Icon: BarChart3 },
+  { key: 'team', to: '/team', label: 'Team', Icon: UsersRound },
+  { key: 'projects', to: '/projects', label: 'Projects', Icon: HardHat },
+  { key: 'partners', to: '/partners', label: 'Channel partners', Icon: Handshake },
+  { key: 'partnerProjects', to: '/partner', label: 'Developer projects', Icon: HardHat },
+  { key: 'partnerLeads', to: '/partner/leads', label: 'My registered leads', Icon: Users2 },
+  { key: 'partnerCommissions', to: '/partner/commissions', label: 'Commissions', Icon: Wallet },
+  { key: 'notifications', to: '/notifications', label: 'Notifications', Icon: BellRing },
+];
+const SETTINGS = [
+  { key: 'profile', to: '/settings/profile', label: 'Profile & roles', Icon: UserRound },
+  { key: 'verification', to: '/settings/verification', label: 'Verification', Icon: BadgeCheck },
+  { key: 'security', to: '/settings/security', label: 'Login & security', Icon: ShieldCheck },
 ];
 
 export const initials = (name = '') =>
@@ -21,40 +42,56 @@ export const initials = (name = '') =>
     .map((p) => p[0].toUpperCase())
     .join('');
 
-function Sidebar({ onNavigate }) {
+function NavItem({ to, label, Icon, end, onNavigate, badge }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+          isActive ? 'bg-primary text-white shadow-md shadow-primary/25' : 'text-body hover:bg-primary-light hover:text-primary'
+        }`
+      }
+    >
+      <Icon className="h-[18px] w-[18px] shrink-0" />
+      <span className="flex-1 truncate">{label}</span>
+      {badge > 0 && <span className="rounded-full bg-danger px-1.5 text-[11px] font-bold text-white">{badge > 99 ? '99+' : badge}</span>}
+    </NavLink>
+  );
+}
+
+function Sidebar({ onNavigate, unread }) {
   const { account, logout } = useAuth();
+  const sections = sectionsFor(account);
+  const company = account.organizations?.[0];
   return (
     <div className="flex h-full flex-col">
-      <div className="px-6 pb-6 pt-6">
+      <div className="px-6 pb-5 pt-6">
         <Logo className="h-9" />
       </div>
-      <div className="mx-4 mb-5 rounded-2xl bg-gradient-to-br from-primary-light to-white p-3.5 ring-1 ring-primary/10">
+      <div className="mx-4 mb-4 rounded-2xl bg-gradient-to-br from-primary-light to-white p-3.5 ring-1 ring-primary/10">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Signed in as</p>
-        <p className="mt-0.5 truncate font-bold text-heading">{account.isCompany && account.profile.companyName ? account.profile.companyName : account.name}</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {account.roles.map((r) => (
-            <span key={r} className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{roleLabel(r)}</span>
-          ))}
+        <p className="mt-0.5 truncate font-bold text-heading">{company && ['agency', 'developer'].includes(account.activeRole) ? company.name : account.name}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{roleLabel(account.activeRole)}</span>
+          {(account.verified || company?.verified) && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
+              <BadgeCheck className="h-3 w-3" /> Verified
+            </span>
+          )}
         </div>
       </div>
-      <nav className="flex-1 space-y-1 px-3" aria-label="Dashboard">
-        {NAV.map(({ to, label, Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                isActive ? 'bg-primary text-white shadow-md shadow-primary/25' : 'text-body hover:bg-primary-light hover:text-primary'
-              }`
-            }
-          >
-            <Icon className="h-[18px] w-[18px]" /> {label}
-          </NavLink>
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-3" aria-label="Dashboard">
+        {NAV.filter((n) => sections.has(n.key)).map((n) => (
+          <NavItem key={n.key} to={n.to} label={n.label} Icon={n.Icon} end={n.end} onNavigate={onNavigate} badge={n.key === 'notifications' ? unread : 0} />
+        ))}
+        <p className="px-3.5 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted">Settings</p>
+        {SETTINGS.filter((n) => n.key !== 'verification' || sections.has('verification')).map((n) => (
+          <NavItem key={n.key} to={n.to} label={n.label} Icon={n.Icon} end={n.end} onNavigate={onNavigate} />
         ))}
       </nav>
-      <div className="space-y-1 p-4">
+      <div className="space-y-1 border-t border-slate-100 p-4">
         <button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-danger hover:bg-danger/5 lg:hidden">
           <LogOut className="h-4 w-4" /> Log out
         </button>
@@ -66,15 +103,56 @@ function Sidebar({ onNavigate }) {
   );
 }
 
+function useOutside(ref, close) {
+  useEffect(() => {
+    const h = (e) => ref.current && !ref.current.contains(e.target) && close();
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [ref, close]);
+}
+
+function RoleSwitcher() {
+  const { account, setAccount } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+  const navigate = useNavigate();
+  useOutside(ref, useCallback(() => setOpen(false), []));
+  if (account.roles.length < 2) return null;
+  const pick = async (role) => {
+    setBusy(true);
+    try {
+      setAccount((await app.patch('/active-role', { role })).data);
+      setOpen(false);
+      navigate('/');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen((o) => !o)} className="btn-outline px-3 py-2" aria-haspopup="menu" aria-expanded={open}>
+        <Repeat className="h-4 w-4" /> <span className="hidden sm:inline">{roleLabel(account.activeRole)}</span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-30 mt-2 w-56 animate-fadeUp rounded-2xl border border-slate-200 bg-white py-1.5 shadow-lift">
+          <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Switch role</p>
+          {account.roles.map((r) => (
+            <button key={r} role="menuitem" disabled={busy} onClick={() => pick(r)} className="flex w-full items-center justify-between px-4 py-2 text-sm hover:bg-primary-light hover:text-primary">
+              {roleLabel(r)} {r === account.activeRole && <Check className="h-4 w-4 text-primary" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function UserMenu() {
   const { account, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  useEffect(() => {
-    const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
+  useOutside(ref, useCallback(() => setOpen(false), []));
   return (
     <div className="relative" ref={ref}>
       <button
@@ -87,9 +165,9 @@ function UserMenu() {
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple to-brand-indigo text-sm font-bold text-white">
           {initials(account.name)}
         </span>
-        <span className="hidden text-left sm:block">
+        <span className="hidden text-left md:block">
           <span className="block max-w-[160px] truncate text-sm font-semibold text-heading">{account.name}</span>
-          <span className="block text-xs text-muted">{roleLabel(account.primaryRole)}</span>
+          <span className="block text-xs text-muted">{roleLabel(account.activeRole)}</span>
         </span>
         <ChevronDown className="h-4 w-4 text-muted" />
       </button>
@@ -100,7 +178,7 @@ function UserMenu() {
             <p className="truncate text-xs text-muted">{account.email}</p>
           </div>
           <NavLink role="menuitem" to="/settings/profile" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-body hover:bg-primary-light hover:text-primary">
-            <UserRound className="h-4 w-4" /> Profile
+            <UserRound className="h-4 w-4" /> Profile & roles
           </NavLink>
           <NavLink role="menuitem" to="/settings/security" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-body hover:bg-primary-light hover:text-primary">
             <ShieldCheck className="h-4 w-4" /> Login & security
@@ -116,13 +194,26 @@ function UserMenu() {
 
 export default function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   const location = useLocation();
   useEffect(() => setMobileOpen(false), [location.pathname]);
+
+  // Unread count: on every page change and every minute while the tab is open.
+  useEffect(() => {
+    let alive = true;
+    const load = () => app.get('/notifications/count').then((r) => alive && setUnread(r.data)).catch(() => {});
+    load();
+    const t = setInterval(() => document.visibilityState === 'visible' && load(), 60_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-canvas">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-slate-200/70 bg-white lg:block">
-        <Sidebar />
+        <Sidebar unread={unread} />
       </aside>
 
       {mobileOpen && (
@@ -132,18 +223,25 @@ export default function DashboardLayout() {
             <button className="absolute right-3 top-5 rounded-lg p-2 text-muted hover:bg-slate-100" onClick={() => setMobileOpen(false)} aria-label="Close menu">
               <X className="h-5 w-5" />
             </button>
-            <Sidebar onNavigate={() => setMobileOpen(false)} />
+            <Sidebar unread={unread} onNavigate={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur sm:px-6">
           <button className="rounded-lg p-2 text-heading hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
           <span className="lg:hidden"><Logo className="h-7" /></span>
-          <div className="ml-auto"><UserMenu /></div>
+          <div className="ml-auto flex items-center gap-2">
+            <RoleSwitcher />
+            <Link to="/notifications" className="relative rounded-full p-2 text-heading hover:bg-slate-100" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+              <Bell className="h-5 w-5" />
+              {unread > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-white" />}
+            </Link>
+            <UserMenu />
+          </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
           <Outlet />

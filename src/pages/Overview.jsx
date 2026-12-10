@@ -1,129 +1,123 @@
-import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Circle, Mail, Phone, CalendarDays, MonitorSmartphone, ArrowRight, Sparkles } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowRight, Building, Users2, CalendarDays, ListChecks, Eye, Heart, MessageSquareText, HardHat, Wallet, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
-import { roleLabel } from '../lib/roles';
-
-// What each role gets in the next phases. Shown as information, not buttons.
-const NEXT = {
-  buyer: 'Saved and shortlisted properties, enquiries, site visits and comparisons.',
-  tenant: 'Saved rentals, rental enquiries, visits and your rental requirements.',
-  owner: 'Listing your property, approval status, views and the leads it receives.',
-  agent: 'Your listings, leads pipeline, follow-ups, site visits and deals.',
-  broker: 'Your listings, leads pipeline, follow-ups, site visits and deals.',
-  agency: 'Team members, lead distribution, inventory and agency reports.',
-  developer: 'Projects, unit inventory, bookings, channel partners and sales reports.',
-  channel_partner: 'Developer projects, lead registration, bookings and commissions.',
-};
+import { app, SITE_URL } from '../lib/api';
+import { inr } from '../lib/format';
+import { roleLabel, sectionsFor } from '../lib/roles';
+import { Card, Stat, Loading, ErrorBox, useLoad, BarChart, HBars } from '../components/kit';
 
 const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-const formatDate = (s) => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+function Checklist({ account }) {
+  const p = account.profile;
+  const items = [
+    { done: account.phoneVerified, label: 'Mobile number verified', hint: 'Log in once with Mobile OTP to verify it.' },
+    { done: Boolean(p.city), label: 'City added to profile', to: '/settings/profile' },
+    { done: account.hasPassword, label: 'Password set', to: '/settings/security' },
+    ...(['agent', 'broker', 'agency', 'developer', 'channel_partner'].includes(account.activeRole)
+      ? [{ done: account.verified || account.organizations.some((o) => o.verified), label: 'RERA verification', to: '/settings/verification' }]
+      : []),
+  ];
+  const open = items.filter((c) => !c.done);
+  if (!open.length) return null;
+  return (
+    <Card title="Finish setting up" subtitle={`${items.length - open.length} of ${items.length} done`}>
+      <ul className="divide-y divide-slate-100">
+        {items.map((c) => (
+          <li key={c.label} className="flex items-center gap-3 py-2.5">
+            {c.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" /> : <Circle className="h-5 w-5 shrink-0 text-slate-300" />}
+            <div className="min-w-0 flex-1">
+              <p className={`text-sm font-semibold ${c.done ? 'text-muted line-through decoration-slate-300' : 'text-heading'}`}>{c.label}</p>
+              {!c.done && c.hint && <p className="text-xs text-muted">{c.hint}</p>}
+            </div>
+            {!c.done && c.to && <Link to={c.to} className="btn-ghost shrink-0 text-xs">Open <ArrowRight className="h-3.5 w-3.5" /></Link>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 export default function Overview() {
   const { account } = useAuth();
   const [params] = useSearchParams();
-  const [sessions, setSessions] = useState(null);
+  const s = sectionsFor(account);
+  const { data, error, loading, reload } = useLoad(() => app.get('/analytics/overview', { days: 30 }).then((r) => r.data), [account.activeRole]);
 
-  useEffect(() => {
-    api.sessions().then(setSessions).catch(() => setSessions([]));
-  }, []);
+  const hero = (
+    <section className="relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep via-[#2E1FA6] to-brand-purple p-6 text-white sm:p-8">
+      <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+      <p className="text-sm text-white/70">{greeting()}</p>
+      <h1 className="mt-1 text-2xl font-extrabold tracking-tight !text-white sm:text-3xl">
+        {params.get('welcome') ? 'Welcome to HomiqueGuide, ' : ''}{account.name.split(' ')[0]} 👋
+      </h1>
+      <p className="mt-2 max-w-xl text-sm text-white/80">Working as {roleLabel(account.activeRole)}{account.organizations.length ? ` · ${account.organizations.map((o) => o.name).join(', ')}` : ''}</p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {s.has('properties') && <Link to="/properties/new" className="btn bg-white text-primary-deep hover:bg-white/90"><Plus className="h-4 w-4" /> Post a property</Link>}
+        {s.has('saved') && <a href={`${SITE_URL}/properties`} className="btn bg-white text-primary-deep hover:bg-white/90">Browse properties</a>}
+        {s.has('partnerProjects') && <Link to="/partner" className="btn bg-white text-primary-deep hover:bg-white/90">Register a buyer</Link>}
+      </div>
+    </section>
+  );
 
-  const p = account.profile;
-  const checklist = [
-    { done: true, label: 'Account created' },
-    { done: account.phoneVerified, label: 'Mobile number verified', hint: 'Log in once with Mobile OTP to verify it.' },
-    { done: account.emailVerified, label: 'Email verified', hint: 'Confirmed when you sign in with Google or use an emailed reset link.' },
-    { done: Boolean(p.city), label: 'City added to profile', to: '/settings/profile' },
-    ...(account.isCompany ? [{ done: Boolean(p.companyName && p.reraNumber), label: 'Company and RERA details', to: '/settings/profile' }] : []),
-    { done: account.hasPassword, label: 'Password set', to: '/settings/security' },
-  ];
-  const done = checklist.filter((c) => c.done).length;
-  const pct = Math.round((done / checklist.length) * 100);
+  if (loading && !data) return <div className="space-y-6">{hero}<Loading /></div>;
+  if (error) return <div className="space-y-6">{hero}<ErrorBox error={error} onRetry={reload} /></div>;
+  const d = data;
+  const sum = (k) => d.series.reduce((t, x) => t + x[k], 0);
+  const commission = (st) => d.partner.commissions.find((c) => c.status === st)?.amount || 0;
+  const unit = (st) => d.developer?.units.find((u) => u.status === st)?.n || 0;
 
   return (
     <div className="space-y-6">
-      <section className="relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep via-[#2E1FA6] to-brand-purple p-6 text-white sm:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-        <p className="text-sm text-white/70">{greeting()}</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight !text-white sm:text-3xl">
-          {params.get('welcome') ? 'Welcome to HomiqueGuide, ' : ''}
-          {account.name.split(' ')[0]} 👋
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-white/80">
-          You are using HomiqueGuide as {account.roles.map(roleLabel).join(', ')}.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {account.roles.map((r) => (
-            <span key={r} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">{roleLabel(r)}</span>
-          ))}
-        </div>
-      </section>
+      {hero}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card animate-fadeUp p-6 lg:col-span-2" style={{ animationDelay: '80ms' }}>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold">Complete your account</h2>
-              <p className="mt-0.5 text-sm text-muted">{done} of {checklist.length} done</p>
-            </div>
-            <div className="relative h-14 w-14 shrink-0">
-              <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90">
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#EEEAFB" strokeWidth="4" />
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#g)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${pct * 0.974} 100`} className="transition-all duration-700" />
-                <defs><linearGradient id="g"><stop offset="0" stopColor="#6633EC" /><stop offset="1" stopColor="#372BD8" /></linearGradient></defs>
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-heading">{pct}%</span>
-            </div>
+      {s.has('saved') && (
+        <div className="grid grid-cols-3 gap-3">
+          <Link to="/saved"><Stat label="Saved properties" value={d.buyer.saved} Icon={Heart} /></Link>
+          <Link to="/enquiries"><Stat label="Enquiries" value={d.buyer.enquiries} Icon={MessageSquareText} tone="blue" /></Link>
+          <Link to="/enquiries"><Stat label="Upcoming visits" value={d.buyer.visits} Icon={CalendarDays} tone="green" /></Link>
+        </div>
+      )}
+
+      {s.has('properties') && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Link to="/properties?state=live"><Stat label="Live listings" value={d.listings.live || 0} hint={`${d.listings.in_review || 0} in review · ${d.listings.drafts || 0} drafts`} Icon={Building} /></Link>
+            <Link to="/leads"><Stat label="Leads this week" value={d.leads.this_week || 0} hint={`${d.leads.total || 0} total`} Icon={Users2} tone="amber" /></Link>
+            <Link to="/visits"><Stat label="Upcoming visits" value={d.visitsUpcoming} Icon={CalendarDays} tone="green" /></Link>
+            <Link to="/follow-ups"><Stat label="Overdue follow-ups" value={d.followUpsOverdue} Icon={ListChecks} tone={d.followUpsOverdue ? 'red' : 'blue'} /></Link>
           </div>
-          <ul className="mt-5 divide-y divide-slate-100">
-            {checklist.map((c) => (
-              <li key={c.label} className="flex items-center gap-3 py-3">
-                {c.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" /> : <Circle className="h-5 w-5 shrink-0 text-slate-300" />}
-                <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-semibold ${c.done ? 'text-muted line-through decoration-slate-300' : 'text-heading'}`}>{c.label}</p>
-                  {!c.done && c.hint && <p className="text-xs text-muted">{c.hint}</p>}
-                </div>
-                {!c.done && c.to && (
-                  <Link to={c.to} className="btn-ghost shrink-0 text-xs">
-                    Open <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+          <div className="grid gap-5 lg:grid-cols-3">
+            <Card title="Leads, last 30 days" className="lg:col-span-2" actions={<span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="h-3.5 w-3.5" /> {sum('views')} views</span>}>
+              <BarChart data={d.series.map((x) => ({ day: x.day.slice(5), leads: x.leads }))} labelKey="day" valueKey="leads" />
+            </Card>
+            <Card title="Pipeline" actions={<Link to="/leads?view=board" className="text-xs font-semibold text-primary">Board</Link>}><HBars rows={d.leads.byStage} /></Card>
+          </div>
+        </>
+      )}
 
-        <section className="card animate-fadeUp p-6" style={{ animationDelay: '140ms' }}>
-          <h2 className="text-lg font-bold">Your account</h2>
-          <dl className="mt-4 space-y-3.5 text-sm">
-            <div className="flex items-center gap-3"><Mail className="h-4 w-4 text-primary" /><dd className="min-w-0 truncate text-heading">{account.email}</dd></div>
-            <div className="flex items-center gap-3"><Phone className="h-4 w-4 text-primary" /><dd className="text-heading">{account.phone || 'Not added'}</dd></div>
-            <div className="flex items-center gap-3"><CalendarDays className="h-4 w-4 text-primary" /><dd className="text-heading">Member since {formatDate(account.createdAt)}</dd></div>
-            <div className="flex items-center gap-3">
-              <MonitorSmartphone className="h-4 w-4 text-primary" />
-              <dd className="text-heading">
-                {sessions === null ? '…' : `${sessions.length} active device${sessions.length === 1 ? '' : 's'}`}{' '}
-                <Link to="/settings/security" className="font-semibold text-primary hover:underline">Manage</Link>
-              </dd>
-            </div>
-          </dl>
-        </section>
-      </div>
-
-      <section className="card flex animate-fadeUp items-start gap-4 p-6" style={{ animationDelay: '200ms' }}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
-          <Sparkles className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 className="font-bold">Coming next to your dashboard</h2>
-          <p className="mt-1 text-sm text-body">{NEXT[account.primaryRole] || NEXT.buyer}</p>
+      {s.has('projects') && d.developer && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Link to="/projects"><Stat label="Projects" value={d.developer.projects} Icon={HardHat} /></Link>
+          <Stat label="Units available" value={unit('available')} tone="green" />
+          <Stat label="Units booked / sold" value={unit('booked') + unit('sold')} tone="amber" />
+          <Stat label="Booking value" value={inr(d.developer.bookings.value)} hint={`${d.developer.bookings.n} bookings`} tone="blue" />
         </div>
-      </section>
+      )}
+
+      {s.has('partnerProjects') && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Link to="/partner/leads"><Stat label="Leads registered" value={d.partner.leads} Icon={Users2} /></Link>
+          <Stat label="Bookings" value={d.partner.bookings} tone="green" />
+          <Link to="/partner/commissions"><Stat label="Commission pending" value={inr(commission('pending') + commission('approved'))} Icon={Wallet} tone="amber" /></Link>
+          <Link to="/partner/commissions"><Stat label="Commission paid" value={inr(commission('paid'))} tone="green" /></Link>
+        </div>
+      )}
+
+      <Checklist account={account} />
     </div>
   );
 }

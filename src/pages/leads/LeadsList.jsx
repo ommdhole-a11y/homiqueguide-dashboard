@@ -1,0 +1,210 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus, Users2, Search, LayoutList, Columns3, Phone, MessageCircle, Building, HardHat } from 'lucide-react';
+import { app } from '../../lib/api';
+import { timeAgo, telLink, waLink } from '../../lib/format';
+import { PageHeader, Badge, Empty, Loading, Pager, useLoad, ErrorBox, Modal, Select, TextArea, useAction } from '../../components/kit';
+import { Alert, Field, TextInput, Spinner } from '../../components/ui';
+
+export const STAGES = [
+  { value: 'new', label: 'New', tone: 'purple' },
+  { value: 'contacted', label: 'Contacted', tone: 'blue' },
+  { value: 'qualified', label: 'Qualified', tone: 'blue' },
+  { value: 'visit_scheduled', label: 'Visit scheduled', tone: 'amber' },
+  { value: 'visit_done', label: 'Visit done', tone: 'amber' },
+  { value: 'negotiation', label: 'Negotiation', tone: 'amber' },
+  { value: 'won', label: 'Won', tone: 'green' },
+  { value: 'lost', label: 'Lost', tone: 'red' },
+];
+export const stageTone = (s) => STAGES.find((x) => x.value === s)?.tone || 'gray';
+const SOURCE = {
+  property_enquiry: 'Website enquiry',
+  site_visit_request: 'Visit request',
+  channel_partner: 'Channel partner',
+  walk_in: 'Walk-in',
+  phone: 'Phone call',
+  referral: 'Referral',
+  social: 'Social media',
+  other: 'Other',
+  contact: 'Contact form',
+};
+export const sourceLabel = (s) => SOURCE[s] || s;
+
+function AddLead({ open, onClose, onCreated }) {
+  const [f, setF] = useState({ name: '', phone: '', email: '', propertyId: '', source: 'phone', budget: '', message: '' });
+  const props = useLoad(() => (open ? app.get('/properties', { limit: 100 }) : Promise.resolve(null)), [open]);
+  const a = useAction();
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  const save = async () => {
+    const r = await a.run(() => app.post('/leads', { ...f, propertyId: f.propertyId || null }));
+    if (r) onCreated(r.data.id);
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Add a lead"
+      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={save} disabled={a.busy}>{a.busy && <Spinner />} Add lead</button></>}>
+      <div className="space-y-4">
+        {a.error && <Alert>{a.error}</Alert>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="ln" label="Name" error={a.fields.name}><TextInput id="ln" value={f.name} onChange={(e) => set('name')(e.target.value)} error={a.fields.name} /></Field>
+          <Field id="lp" label="Mobile" error={a.fields.phone}><TextInput id="lp" type="tel" value={f.phone} onChange={(e) => set('phone')(e.target.value)} error={a.fields.phone} /></Field>
+        </div>
+        <Field id="le" label="Email (optional)" error={a.fields.email}><TextInput id="le" type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} error={a.fields.email} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="lprop" label="Property" error={a.fields.propertyId}>
+            <Select id="lprop" value={f.propertyId} onChange={set('propertyId')} options={[{ value: '', label: 'Not linked' }, ...(props.data?.data || []).filter((p) => p.canEdit).map((p) => ({ value: p.id, label: p.title }))]} />
+          </Field>
+          <Field id="lsrc" label="Source">
+            <Select id="lsrc" value={f.source} onChange={set('source')} options={['phone', 'walk_in', 'referral', 'social', 'other'].map((s) => ({ value: s, label: sourceLabel(s) }))} />
+          </Field>
+        </div>
+        <Field id="lb" label="Budget (optional)"><TextInput id="lb" value={f.budget} onChange={(e) => set('budget')(e.target.value)} placeholder="e.g. 80 L – 1 Cr" /></Field>
+        <Field id="lm" label="Notes"><TextArea id="lm" value={f.message} onChange={(e) => set('message')(e.target.value)} /></Field>
+      </div>
+    </Modal>
+  );
+}
+
+function Board({ filters, onError }) {
+  const { data, error, loading, reload, setData } = useLoad(() => app.get('/leads/board', filters), [JSON.stringify(filters)]);
+  const [drag, setDrag] = useState(null);
+  const move = async (leadId, stage) => {
+    const prev = data;
+    const lead = data.data.flatMap((c) => c.leads).find((l) => l.id === leadId);
+    if (!lead || lead.stage === stage) return;
+    setData({ ...data, data: data.data.map((c) => ({ ...c, leads: c.stage === stage ? [{ ...lead, stage }, ...c.leads] : c.leads.filter((l) => l.id !== leadId) })) });
+    try {
+      await app.patch(`/leads/${leadId}`, { stage });
+    } catch (e) {
+      setData(prev);
+      onError(e.message);
+    }
+  };
+  if (loading && !data) return <Loading />;
+  if (error) return <ErrorBox error={error} onRetry={reload} />;
+  return (
+    <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
+      <div className="flex min-w-max gap-3">
+        {data.data.map((col) => (
+          <div key={col.stage} className="w-64 shrink-0 rounded-2xl bg-slate-100/70 p-2"
+            onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag) move(drag, col.stage); setDrag(null); }}>
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <Badge tone={stageTone(col.stage)}>{col.label}</Badge>
+              <span className="text-xs font-semibold text-muted">{col.leads.length}</span>
+            </div>
+            <ul className="mt-1 min-h-[60px] space-y-2">
+              {col.leads.map((l) => (
+                <li key={l.id} draggable onDragStart={() => setDrag(l.id)} className="cursor-grab rounded-xl bg-white p-3 shadow-card ring-1 ring-slate-200/70 active:cursor-grabbing">
+                  <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary">{l.name}</Link>
+                  <p className="mt-0.5 truncate text-xs text-muted">{l.propertyTitle || l.projectName || 'No property'}</p>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-[11px] text-muted">{timeAgo(l.updatedAt)}</span>
+                    <select aria-label={`Stage for ${l.name}`} className="rounded-lg border border-slate-200 px-1 py-0.5 text-[11px] sm:hidden" value={l.stage} onChange={(e) => move(l.id, e.target.value)}>
+                      {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </select>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {data.truncated && <p className="mt-2 text-xs text-muted">Showing the 500 most recent leads. Use the list view to see older ones.</p>}
+    </div>
+  );
+}
+
+export default function LeadsList() {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const view = params.get('view') || 'list';
+  const stage = params.get('stage') || '';
+  const assigned = params.get('assigned') || '';
+  const propertyId = params.get('propertyId') || '';
+  const projectId = params.get('projectId') || '';
+  const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const [err, setErr] = useState('');
+  const setParam = (k, v) => setParams((p) => { v ? p.set(k, v) : p.delete(k); return p; }, { replace: true });
+  const filters = { stage: view === 'list' ? stage : '', assigned, propertyId, projectId, q: search };
+  const list = useLoad(() => (view === 'list' ? app.get('/leads', { ...filters, page, limit: 25 }) : Promise.resolve(null)), [view, stage, assigned, propertyId, projectId, search, page]);
+
+  return (
+    <div>
+      <PageHeader
+        title="Leads"
+        subtitle="Enquiries for your listings and projects. Only you and people you assign can see them."
+        actions={
+          <>
+            <div className="flex rounded-xl bg-white p-1 ring-1 ring-slate-200">
+              <button className={`rounded-lg px-2.5 py-1.5 ${view === 'list' ? 'bg-primary text-white' : 'text-muted'}`} onClick={() => setParam('view', '')} aria-label="List view" aria-pressed={view === 'list'}><LayoutList className="h-4 w-4" /></button>
+              <button className={`rounded-lg px-2.5 py-1.5 ${view === 'board' ? 'bg-primary text-white' : 'text-muted'}`} onClick={() => setParam('view', 'board')} aria-label="Pipeline board" aria-pressed={view === 'board'}><Columns3 className="h-4 w-4" /></button>
+            </div>
+            <button className="btn-primary" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add lead</button>
+          </>
+        }
+      />
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <form className="relative flex-1" onSubmit={(e) => { e.preventDefault(); setSearch(q); setPage(1); }}>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <input className="input pl-10" placeholder="Search name, phone or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
+        </form>
+        {view === 'list' && (
+          <Select className="sm:w-48" value={stage} onChange={(v) => { setParam('stage', v); setPage(1); }} options={[{ value: '', label: 'All stages' }, ...STAGES]} aria-label="Stage" />
+        )}
+        <Select className="sm:w-48" value={assigned} onChange={(v) => { setParam('assigned', v); setPage(1); }} options={[{ value: '', label: 'Everyone' }, { value: 'me', label: 'Assigned to me' }, { value: 'unassigned', label: 'Unassigned' }]} aria-label="Assigned" />
+      </div>
+      {propertyId && <div className="mb-3 flex items-center gap-2 text-sm"><Badge tone="purple">Filtered by one property</Badge><button className="text-primary" onClick={() => setParam('propertyId', '')}>Clear</button></div>}
+      {err && <div className="mb-3"><Alert>{err}</Alert></div>}
+
+      {view === 'board' ? (
+        <Board filters={filters} onError={setErr} />
+      ) : (
+        <div className="card overflow-hidden">
+          {list.loading && !list.data ? (
+            <Loading />
+          ) : list.error ? (
+            <div className="p-5"><ErrorBox error={list.error} onRetry={list.reload} /></div>
+          ) : !list.data.data.length ? (
+            <Empty Icon={Users2} title="No leads yet">When someone enquires about your live listings, they appear here instantly.</Empty>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-left text-xs uppercase tracking-wider text-muted">
+                    <tr><th className="px-5 py-3">Lead</th><th className="px-3 py-3">Interested in</th><th className="px-3 py-3">Stage</th><th className="hidden px-3 py-3 md:table-cell">Assigned</th><th className="hidden px-3 py-3 md:table-cell">Updated</th><th className="px-3 py-3"><span className="sr-only">Contact</span></th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {list.data.data.map((l) => (
+                      <tr key={l.id} className="cursor-pointer hover:bg-primary-light/30" onClick={() => navigate(`/leads/${l.id}`)}>
+                        <td className="px-5 py-3">
+                          <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary" onClick={(e) => e.stopPropagation()}>{l.name}</Link>
+                          <p className="text-xs text-muted">{sourceLabel(l.source)}{l.fromPartner ? ' · via partner' : ''}</p>
+                        </td>
+                        <td className="max-w-[220px] px-3 py-3">
+                          <span className="flex items-center gap-1.5 truncate text-body">{l.projectName ? <HardHat className="h-3.5 w-3.5 shrink-0 text-muted" /> : <Building className="h-3.5 w-3.5 shrink-0 text-muted" />}<span className="truncate">{l.propertyTitle || l.projectName || '—'}</span></span>
+                        </td>
+                        <td className="px-3 py-3"><Badge tone={stageTone(l.stage)}>{l.stageLabel}</Badge></td>
+                        <td className="hidden px-3 py-3 text-body md:table-cell">{l.assignedName || <span className="text-warning">Unassigned</span>}</td>
+                        <td className="hidden px-3 py-3 text-muted md:table-cell">{timeAgo(l.updatedAt)}</td>
+                        <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex justify-end gap-1">
+                            <a href={telLink(l.phone)} className="rounded-lg p-2 text-primary hover:bg-primary-light" aria-label={`Call ${l.name}`}><Phone className="h-4 w-4" /></a>
+                            <a href={waLink(l.phone)} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-success hover:bg-success/10" aria-label={`WhatsApp ${l.name}`}><MessageCircle className="h-4 w-4" /></a>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pager page={page} total={list.data.total} limit={list.data.limit} onChange={setPage} />
+            </>
+          )}
+        </div>
+      )}
+      <AddLead open={adding} onClose={() => setAdding(false)} onCreated={(id) => navigate(`/leads/${id}`)} />
+    </div>
+  );
+}

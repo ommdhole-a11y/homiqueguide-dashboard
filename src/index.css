@@ -36,6 +36,9 @@
   .card {
     @apply rounded-2xl border border-slate-200/70 bg-white shadow-card;
   }
+  .menu-item {
+    @apply flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-body hover:bg-primary-light hover:text-primary;
+  }
   .label {
     @apply mb-1.5 block text-sm font-medium text-heading;
   }

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { roleLabel } from '../lib/roles';
 import { Alert, Field, Spinner, TextInput } from '../components/ui';
+import RolesCard from './RolesCard';
 
 function Verified({ ok }) {
   return ok ? (
@@ -42,6 +43,8 @@ export default function Profile() {
     <div className="animate-fadeUp">
       <h1 className="text-2xl font-extrabold tracking-tight">Profile</h1>
       <p className="mt-1 text-sm text-muted">This information appears on your listings and enquiries.</p>
+
+      <div className="mt-6"><RolesCard /></div>
 
       <form onSubmit={save} className="mt-6 space-y-6" noValidate>
         <section className="card p-6">

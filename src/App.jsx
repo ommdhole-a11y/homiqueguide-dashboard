@@ -10,6 +10,26 @@ import GoogleReturn from './pages/GoogleReturn';
 import Overview from './pages/Overview';
 import Profile from './pages/Profile';
 import Security from './pages/Security';
+import Verification from './pages/Verification';
+import Notifications from './pages/Notifications';
+import Analytics from './pages/Analytics';
+import PropertiesList from './pages/properties/PropertiesList';
+import PropertyWizard from './pages/properties/PropertyWizard';
+import LeadsList from './pages/leads/LeadsList';
+import LeadDetail from './pages/leads/LeadDetail';
+import Visits from './pages/leads/Visits';
+import FollowUps from './pages/leads/FollowUps';
+import Saved from './pages/buyer/Saved';
+import Enquiries from './pages/buyer/Enquiries';
+import Team from './pages/business/Team';
+import Invite from './pages/business/Invite';
+import Projects from './pages/business/Projects';
+import ProjectDetail from './pages/business/ProjectDetail';
+import Partners from './pages/business/Partners';
+import PartnerHome from './pages/partner/PartnerHome';
+import PartnerLeads from './pages/partner/PartnerLeads';
+import PartnerCommissions from './pages/partner/PartnerCommissions';
+import { sectionsFor } from './lib/roles';
 
 function Splash() {
   return (
@@ -26,6 +46,13 @@ function RequireAccount({ children }) {
   const location = useLocation();
   if (loading) return <Splash />;
   if (!account) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return children;
+}
+
+// Hides sections the active role does not use. The API still checks every request.
+function Section({ name, children }) {
+  const { account } = useAuth();
+  if (!sectionsFor(account).has(name)) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -50,6 +77,26 @@ export default function App() {
             <Route index element={<Overview />} />
             <Route path="settings/profile" element={<Profile />} />
             <Route path="settings/security" element={<Security />} />
+            <Route path="settings/verification" element={<Verification />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="invite/:token" element={<Invite />} />
+            <Route path="saved" element={<Section name="saved"><Saved /></Section>} />
+            <Route path="enquiries" element={<Section name="enquiries"><Enquiries /></Section>} />
+            <Route path="properties" element={<Section name="properties"><PropertiesList /></Section>} />
+            <Route path="properties/new" element={<Section name="properties"><PropertyWizard /></Section>} />
+            <Route path="properties/:id" element={<Section name="properties"><PropertyWizard /></Section>} />
+            <Route path="leads" element={<Section name="leads"><LeadsList /></Section>} />
+            <Route path="leads/:id" element={<LeadDetail />} />
+            <Route path="visits" element={<Section name="visits"><Visits /></Section>} />
+            <Route path="follow-ups" element={<Section name="followups"><FollowUps /></Section>} />
+            <Route path="analytics" element={<Section name="analytics"><Analytics /></Section>} />
+            <Route path="team" element={<Team />} />
+            <Route path="projects" element={<Section name="projects"><Projects /></Section>} />
+            <Route path="projects/:projectId" element={<Section name="projects"><ProjectDetail /></Section>} />
+            <Route path="partners" element={<Section name="partners"><Partners /></Section>} />
+            <Route path="partner" element={<Section name="partnerProjects"><PartnerHome /></Section>} />
+            <Route path="partner/leads" element={<Section name="partnerLeads"><PartnerLeads /></Section>} />
+            <Route path="partner/commissions" element={<Section name="partnerCommissions"><PartnerCommissions /></Section>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

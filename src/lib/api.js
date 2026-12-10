@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+export async function request(path, { method = 'GET', body } = {}) {
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -31,9 +31,44 @@ async function request(path, { method = 'GET', body } = {}) {
   } catch {
     payload = null;
   }
-  if (!res.ok) throw new ApiError(payload?.error || 'Something went wrong. Please try again.', res.status, payload?.fields);
+  if (!res.ok) {
+    const err = new ApiError(payload?.error || 'Something went wrong. Please try again.', res.status, payload?.fields);
+    err.payload = payload;
+    throw err;
+  }
   return payload;
 }
+
+// Dashboard API (/api/app). Each call returns the whole JSON payload.
+const qs = (params) => {
+  const p = Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
+  return p.length ? `?${new URLSearchParams(p)}` : '';
+};
+export const app = {
+  get: (path, params) => request(`/app${path}${qs(params)}`),
+  post: (path, body) => request(`/app${path}`, { method: 'POST', body: body ?? {} }),
+  put: (path, body) => request(`/app${path}`, { method: 'PUT', body: body ?? {} }),
+  patch: (path, body) => request(`/app${path}`, { method: 'PATCH', body: body ?? {} }),
+  del: (path) => request(`/app${path}`, { method: 'DELETE' }),
+};
+
+// Uploads a photo or PDF; returns { url, kind }.
+export async function uploadFile(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/app/uploads`, { method: 'POST', credentials: 'include', headers: { 'X-HQ-Client': '1' }, body: fd });
+  } catch {
+    throw new ApiError('Upload failed. Check your internet connection.', 0);
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(json?.error || 'Upload failed.', res.status);
+  return json.data;
+}
+
+// Uploaded files are served by the API host.
+export const fileUrl = (url) => (url && url.startsWith('/uploads/') ? `${API_BASE.replace(/\/api$/, '')}${url}` : url || '');
 
 export const googleStartUrl = (type, remember) =>
   `${API_BASE}/account/google/start?${new URLSearchParams({ ...(type ? { type } : {}), remember: remember ? '1' : '0' })}`;
