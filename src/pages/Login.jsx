@@ -18,6 +18,9 @@ import {
   useCountdown,
 } from '../components/ui';
 
+// Only same-app paths, never another site.
+export const safeNext = (p) => (typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') && !p.includes('\\') ? p : '');
+
 const GOOGLE_ERRORS = {
   google_unavailable: 'Google sign-in is not available yet. Use email or mobile instead.',
   google_failed: 'Google sign-in did not complete. Please try again.',
@@ -39,7 +42,7 @@ export default function Login() {
 
   const goNext = (account) => {
     setAccount(account);
-    navigate(location.state?.from || '/', { replace: true });
+    navigate(location.state?.from || safeNext(params.get('next')) || '/', { replace: true });
   };
 
   return (
