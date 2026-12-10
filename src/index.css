@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-body antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply text-heading;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-brand-purple to-brand-indigo text-white shadow-md shadow-brand-purple/25 hover:shadow-lg hover:shadow-brand-purple/35;
+  }
+  .btn-outline {
+    @apply btn border border-slate-200 bg-white text-heading hover:border-primary/40 hover:bg-primary-light/40;
+  }
+  .btn-ghost {
+    @apply btn px-3 py-2 text-primary hover:bg-primary-light;
+  }
+  .btn-danger {
+    @apply btn border border-danger/30 bg-white text-danger hover:bg-danger/5;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-heading placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10;
+  }
+  .input-error {
+    @apply border-danger focus:border-danger focus:ring-danger/10;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200/70 bg-white shadow-card;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-heading;
+  }
+}

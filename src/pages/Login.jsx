@@ -1,0 +1,230 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Mail, Smartphone, ArrowRight } from 'lucide-react';
+import AuthLayout from '../layouts/AuthLayout';
+import { useAuth } from '../context/AuthContext';
+import { api, googleStartUrl } from '../lib/api';
+import {
+  Alert,
+  Checkbox,
+  DevNotice,
+  Divider,
+  Field,
+  GoogleIcon,
+  OtpInput,
+  PasswordInput,
+  Spinner,
+  TextInput,
+  useCountdown,
+} from '../components/ui';
+
+const GOOGLE_ERRORS = {
+  google_unavailable: 'Google sign-in is not available yet. Use email or mobile instead.',
+  google_failed: 'Google sign-in did not complete. Please try again.',
+  cancelled: 'Google sign-in was cancelled.',
+  state: 'Google sign-in expired. Please try again.',
+  staff_account: 'This email belongs to a staff account. Use the admin panel.',
+  inactive: 'This account is not active. Contact support.',
+};
+
+export default function Login() {
+  const { config, setAccount } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState('email');
+  const [remember, setRemember] = useState(true);
+  const [error, setError] = useState(GOOGLE_ERRORS[params.get('error')] || '');
+  const [info, setInfo] = useState(location.state?.message || '');
+
+  const goNext = (account) => {
+    setAccount(account);
+    navigate(location.state?.from || '/', { replace: true });
+  };
+
+  return (
+    <AuthLayout title="Welcome back" subtitle="Log in to manage your properties, enquiries and leads.">
+      <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist">
+        {[
+          ['email', 'Email', Mail],
+          ['otp', 'Mobile OTP', Smartphone],
+        ].map(([key, label, Icon]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => {
+              setTab(key);
+              setError('');
+            }}
+            className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition ${
+              tab === key ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-heading'
+            }`}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-4">
+        <Alert tone="success">{info}</Alert>
+        <Alert>{error}</Alert>
+      </div>
+
+      {tab === 'email' ? (
+        <EmailForm remember={remember} setError={setError} onDone={goNext} clearInfo={() => setInfo('')} />
+      ) : config?.smsOtp ? (
+        <OtpForm remember={remember} setError={setError} onDone={goNext} devMode={config?.smsDevMode} />
+      ) : (
+        <div className="mt-4">
+          <Alert tone="info">Mobile OTP login is being set up and will be available soon. Please use email for now.</Alert>
+        </div>
+      )}
+
+      <div className="mt-5 flex items-center justify-between">
+        <Checkbox id="remember" checked={remember} onChange={setRemember}>
+          Remember me for 30 days
+        </Checkbox>
+        <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
+          Forgot password?
+        </Link>
+      </div>
+
+      {config?.google && (
+        <>
+          <Divider>or</Divider>
+          <a href={googleStartUrl(null, remember)} className="btn-outline w-full">
+            <GoogleIcon /> Continue with Google
+          </a>
+          <p className="mt-2 text-center text-xs text-muted">New here? Continuing with Google creates a buyer account.</p>
+        </>
+      )}
+
+      <p className="mt-8 text-center text-sm text-muted">
+        New to HomiqueGuide?{' '}
+        <Link to="/register" className="font-semibold text-primary hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </AuthLayout>
+  );
+}
+
+function EmailForm({ remember, setError, onDone, clearInfo }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    clearInfo();
+    setBusy(true);
+    try {
+      onDone(await api.login(email, password, remember));
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+      <Field label="Email address" id="email">
+        <TextInput id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+      </Field>
+      <Field label="Password" id="password">
+        <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
+      </Field>
+      <button type="submit" className="btn-primary w-full" disabled={busy || !email || !password}>
+        {busy ? <Spinner /> : null} Log in {busy ? null : <ArrowRight className="h-4 w-4" />}
+      </button>
+    </form>
+  );
+}
+
+function OtpForm({ remember, setError, onDone, devMode }) {
+  const [phone, setPhone] = useState('');
+  const [step, setStep] = useState('phone');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sentMsg, setSentMsg] = useState('');
+  const [devCode, setDevCode] = useState('');
+  const [left, startCountdown] = useCountdown(30);
+  const [codeError, setCodeError] = useState('');
+
+  const send = async (e) => {
+    e?.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const r = await api.sendOtp(phone, 'login');
+      setSentMsg(r.message);
+      setDevCode(r.devCode || '');
+      setStep('code');
+      setCode('');
+      startCountdown();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verify = async (e) => {
+    e.preventDefault();
+    setError('');
+    setCodeError('');
+    setBusy(true);
+    try {
+      onDone(await api.loginOtp(phone, code, remember));
+    } catch (err) {
+      setCodeError(err.message);
+      setBusy(false);
+    }
+  };
+
+  if (step === 'phone') {
+    return (
+      <form onSubmit={send} className="mt-4 space-y-4" noValidate>
+        <Field label="Mobile number" id="phone" hint="We will send a 6-digit code by SMS.">
+          <div className="flex">
+            <span className="flex items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm font-medium text-muted">+91</span>
+            <TextInput id="phone" type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" className="rounded-l-none" />
+          </div>
+        </Field>
+        <button type="submit" className="btn-primary w-full" disabled={busy || phone.replace(/\D/g, '').length < 10}>
+          {busy && <Spinner />} Send OTP
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <form onSubmit={verify} className="mt-4 space-y-4" noValidate>
+      <p className="text-sm text-body">
+        {sentMsg}{' '}
+        <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setStep('phone')}>
+          Change number
+        </button>
+      </p>
+      <OtpInput value={code} onChange={(v) => { setCode(v); setCodeError(''); }} error={codeError} />
+      {codeError && <p className="text-[13px] text-danger">{codeError}</p>}
+      <DevNotice show={devMode && devCode}>your code is {devCode} (SMS is not sent in development).</DevNotice>
+      <button type="submit" className="btn-primary w-full" disabled={busy || code.length !== 6}>
+        {busy && <Spinner />} Verify and log in
+      </button>
+      <p className="text-center text-sm text-muted">
+        Didn&apos;t get it?{' '}
+        {left > 0 ? (
+          <span>Resend in {left}s</span>
+        ) : (
+          <button type="button" onClick={send} className="font-semibold text-primary hover:underline" disabled={busy}>
+            Resend code
+          </button>
+        )}
+      </p>
+    </form>
+  );
+}
