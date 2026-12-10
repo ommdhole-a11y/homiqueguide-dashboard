@@ -20,7 +20,12 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          # The VPS host keys are public; pinning them here refuses any other server.
+          cat > ~/.ssh/known_hosts <<'EOF'
+          187.127.174.190 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBJXyEAvS5I+iaWBWu25PGls1FzoeV5eVFp2zuip696Nkr6AmH5LIJTWCWtktrvXGLV632cedTvlECB3GhKU+Xgk=
+          187.127.174.190 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAmSiFljUYcyK6cLPGRyCswQ5mzac4aDCYzTI7/dYXXj
+          EOF
+          sed -i 's/^ *//' ~/.ssh/known_hosts
 
       # The key is restricted on the server: it can only run the deploy
       # script, and only for the app name sent here.
