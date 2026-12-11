@@ -1,8 +1,9 @@
+import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil } from 'lucide-react';
 import { app, fileUrl } from '../../lib/api';
-import { inr, timeAgo } from '../../lib/format';
+import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
 import { PageHeader, Badge, Empty, Loading, Tabs, Pager, useLoad, ErrorBox, Modal } from '../../components/kit';
 import { Alert } from '../../components/ui';
@@ -104,7 +105,7 @@ export default function PropertiesList() {
               {data.data.map((p) => (
                 <li key={p.id} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
                   <Link to={`/properties/${p.id}`} className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                    {p.coverUrl ? <img src={fileUrl(p.coverUrl.replace('.webp', '-640.webp'))} alt="" className="h-full w-full object-cover" loading="lazy" onError={(e) => { e.currentTarget.src = fileUrl(p.coverUrl); }} /> : <Building className="m-auto mt-5 h-6 w-6 text-slate-300" />}
+                    {p.coverUrl ? <img src={fileUrl(p.coverUrl.replace('.webp', '-640.webp'))} alt="" className="h-full w-full object-contain" loading="lazy" onError={(e) => { e.currentTarget.src = fileUrl(p.coverUrl); }} /> : <Building className="m-auto mt-5 h-6 w-6 text-slate-300" />}
                   </Link>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -112,7 +113,7 @@ export default function PropertiesList() {
                       <Badge tone={STATE[p.state]?.tone}>{STATE[p.state]?.label || p.state}</Badge>
                     </div>
                     <p className="mt-0.5 truncate text-[13px] text-muted">
-                      {[p.locality, p.city].filter(Boolean).join(', ') || 'Location not set'} · {p.purpose === 'rent' ? 'Rent' : 'Sale'} · {p.price ? inr(p.price) : 'No price'}
+                      {[p.locality, p.city].filter(Boolean).join(', ') || 'Location not set'} · {PURPOSE_LABELS[p.purpose] || 'Sell'} · {priceText(p)}
                     </p>
                     <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
                       <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> {p.views} views</span>
