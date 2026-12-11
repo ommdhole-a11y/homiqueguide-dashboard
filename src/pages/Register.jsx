@@ -60,19 +60,23 @@ export default function Register() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(null);
-  const [otp, setOtp] = useState({ code: '', sentMsg: '', devCode: '', error: '' });
+  const [otp, setOtp] = useState({ channel: '', code: '', sentMsg: '', devCode: '', error: '' });
+  const [tickets, setTickets] = useState({});
   const [left, startCountdown] = useCountdown(30);
 
   const typeInfo = ACCOUNT_TYPES.find((t) => t.key === type);
   const isCompany = Boolean(typeInfo?.company);
+  // What must be confirmed with a code before the account is created, in order.
+  const checks = [config?.emailOtp && 'email', config?.smsOtp && 'phone'].filter(Boolean);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const setCompany = (key) => (e) => setForm((f) => ({ ...f, company: { ...f.company, [key]: e.target.value } }));
 
-  const create = async (phoneTicket) => {
+  const create = async ({ phoneTicket, emailTicket } = {}) => {
     const account = await api.register({
       ...form,
       accountType: type,
       phoneTicket,
+      emailTicket,
       remember: true,
       company: isCompany ? form.company : undefined,
     });
@@ -89,9 +93,9 @@ export default function Register() {
     }
   };
 
-  const sendOtp = async () => {
-    const r = await api.sendOtp(form.phone, 'signup');
-    setOtp({ code: '', sentMsg: r.message, devCode: r.devCode || '', error: '' });
+  const sendOtp = async (channel) => {
+    const r = channel === 'email' ? await api.sendEmailOtp(form.email, 'signup') : await api.sendOtp(form.phone, 'signup');
+    setOtp({ channel, code: '', sentMsg: r.message, devCode: r.devCode || '', error: '' });
     startCountdown();
   };
 
@@ -103,15 +107,22 @@ export default function Register() {
     if (Object.keys(v).length) return;
     setBusy(true);
     try {
-      if (config?.smsOtp) {
-        await sendOtp();
+      if (checks.length) {
+        setTickets({});
+        await sendOtp(checks[0]);
         setStep('verify');
       } else {
-        await create(undefined);
+        await create();
       }
     } catch (err) {
       handleApiError(err);
-      if (err.status === 409) setErrors((x) => ({ ...x, phone: err.message.includes('mobile') ? 'Already registered.' : x.phone }));
+      if (err.status === 409) {
+        setErrors((x) => ({
+          ...x,
+          phone: err.message.includes('mobile') ? 'Already registered.' : x.phone,
+          email: err.message.includes('email') ? 'Already registered.' : x.email,
+        }));
+      }
     } finally {
       setBusy(false);
     }
@@ -122,8 +133,15 @@ export default function Register() {
     setError('');
     setBusy(true);
     try {
-      const { phoneTicket } = await api.verifySignupOtp(form.phone, otp.code);
-      await create(phoneTicket);
+      const got =
+        otp.channel === 'email'
+          ? { emailTicket: (await api.verifySignupEmailOtp(form.email, otp.code)).emailTicket }
+          : { phoneTicket: (await api.verifySignupOtp(form.phone, otp.code)).phoneTicket };
+      const all = { ...tickets, ...got };
+      setTickets(all);
+      const next = checks[checks.indexOf(otp.channel) + 1];
+      if (next) await sendOtp(next);
+      else await create(all);
     } catch (err) {
       if (err.fields && Object.keys(err.fields).length) handleApiError(err);
       else setOtp((o) => ({ ...o, error: err.message }));
@@ -217,14 +235,17 @@ export default function Register() {
   // ---------------------------------------------------------------- verify phone
   if (step === 'verify') {
     return (
-      <AuthLayout title="Verify your mobile" subtitle={otp.sentMsg}>
+      <AuthLayout title={otp.channel === 'email' ? 'Confirm your email' : 'Verify your mobile'} subtitle={otp.sentMsg}>
         <form onSubmit={submitOtp} className="space-y-4" noValidate>
           <Alert>{error}</Alert>
           <OtpInput value={otp.code} onChange={(code) => setOtp((o) => ({ ...o, code, error: '' }))} error={otp.error} />
           {otp.error && <p className="text-[13px] text-danger">{otp.error}</p>}
-          <DevNotice show={config?.smsDevMode && otp.devCode}>your code is {otp.devCode} (SMS is not sent in development).</DevNotice>
+          <DevNotice show={otp.devCode && (otp.channel === 'email' ? config?.emailDevMode : config?.smsDevMode)}>
+            your code is {otp.devCode} ({otp.channel === 'email' ? 'email' : 'SMS'} is not sent in development).
+          </DevNotice>
+          {otp.channel === 'email' && <p className="text-xs text-muted">Can&apos;t find it? Check your spam folder.</p>}
           <button type="submit" className="btn-primary w-full" disabled={busy || otp.code.length !== 6}>
-            {busy && <Spinner />} Verify and create account
+            {busy && <Spinner />} {checks[checks.indexOf(otp.channel) + 1] ? 'Verify and continue' : 'Verify and create account'}
           </button>
           <div className="flex items-center justify-between text-sm">
             <button type="button" className="inline-flex items-center gap-1 font-medium text-muted hover:text-primary" onClick={() => setStep('details')}>
@@ -236,7 +257,7 @@ export default function Register() {
               <button
                 type="button"
                 className="font-semibold text-primary hover:underline"
-                onClick={() => sendOtp().catch((err) => setOtp((o) => ({ ...o, error: err.message })))}
+                onClick={() => sendOtp(otp.channel).catch((err) => setOtp((o) => ({ ...o, error: err.message })))}
               >
                 Resend code
               </button>
@@ -267,7 +288,7 @@ export default function Register() {
             <TextInput id="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} error={errors.phone} placeholder="98765 43210" />
           </Field>
         </div>
-        <Field label="Email address" id="email" error={errors.email}>
+        <Field label="Email address" id="email" error={errors.email} hint={config?.emailOtp ? 'We will send a 6-digit code to confirm it.' : undefined}>
           <TextInput id="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} placeholder="you@example.com" />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -315,7 +336,7 @@ export default function Register() {
         </div>
 
         <button type="submit" className="btn-primary w-full" disabled={busy}>
-          {busy && <Spinner />} {config?.smsOtp ? 'Continue to verify mobile' : 'Create account'}
+          {busy && <Spinner />} {checks[0] === 'email' ? 'Continue to confirm email' : checks[0] === 'phone' ? 'Continue to verify mobile' : 'Create account'}
         </button>
       </form>
     </AuthLayout>

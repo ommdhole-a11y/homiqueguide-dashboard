@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail, Smartphone, ArrowRight } from 'lucide-react';
+import { KeyRound, Mail, Smartphone, ArrowRight } from 'lucide-react';
 import AuthLayout from '../layouts/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import { api, googleStartUrl } from '../lib/api';
@@ -40,6 +40,13 @@ export default function Login() {
   const [error, setError] = useState(GOOGLE_ERRORS[params.get('error')] || '');
   const [info, setInfo] = useState(location.state?.message || '');
 
+  // Only sign-in methods that work right now are offered.
+  const tabs = [
+    ['email', 'Password', KeyRound],
+    config?.emailOtp && ['emailotp', 'Email code', Mail],
+    (config?.smsOtp || !config?.emailOtp) && ['otp', 'Mobile OTP', Smartphone],
+  ].filter(Boolean);
+
   const goNext = (account) => {
     setAccount(account);
     navigate(location.state?.from || safeNext(params.get('next')) || '/', { replace: true });
@@ -47,11 +54,8 @@ export default function Login() {
 
   return (
     <AuthLayout title="Welcome back" subtitle="Log in to manage your properties, enquiries and leads.">
-      <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist">
-        {[
-          ['email', 'Email', Mail],
-          ['otp', 'Mobile OTP', Smartphone],
-        ].map(([key, label, Icon]) => (
+      <div className={`mb-6 grid rounded-xl bg-slate-100 p-1 ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="tablist">
+        {tabs.map(([key, label, Icon]) => (
           <button
             key={key}
             type="button"
@@ -77,8 +81,10 @@ export default function Login() {
 
       {tab === 'email' ? (
         <EmailForm remember={remember} setError={setError} onDone={goNext} clearInfo={() => setInfo('')} />
+      ) : tab === 'emailotp' ? (
+        <OtpForm channel="email" remember={remember} setError={setError} onDone={goNext} devMode={config?.emailDevMode} />
       ) : config?.smsOtp ? (
-        <OtpForm remember={remember} setError={setError} onDone={goNext} devMode={config?.smsDevMode} />
+        <OtpForm channel="phone" remember={remember} setError={setError} onDone={goNext} devMode={config?.smsDevMode} />
       ) : (
         <div className="mt-4">
           <Alert tone="info">Mobile OTP login is being set up and will be available soon. Please use email for now.</Alert>
@@ -147,7 +153,8 @@ function EmailForm({ remember, setError, onDone, clearInfo }) {
   );
 }
 
-function OtpForm({ remember, setError, onDone, devMode }) {
+function OtpForm({ channel, remember, setError, onDone, devMode }) {
+  const isEmail = channel === 'email';
   const [phone, setPhone] = useState('');
   const [step, setStep] = useState('phone');
   const [code, setCode] = useState('');
@@ -162,7 +169,7 @@ function OtpForm({ remember, setError, onDone, devMode }) {
     setError('');
     setBusy(true);
     try {
-      const r = await api.sendOtp(phone, 'login');
+      const r = isEmail ? await api.sendEmailOtp(phone, 'login') : await api.sendOtp(phone, 'login');
       setSentMsg(r.message);
       setDevCode(r.devCode || '');
       setStep('code');
@@ -181,12 +188,25 @@ function OtpForm({ remember, setError, onDone, devMode }) {
     setCodeError('');
     setBusy(true);
     try {
-      onDone(await api.loginOtp(phone, code, remember));
+      onDone(isEmail ? await api.loginEmailOtp(phone, code, remember) : await api.loginOtp(phone, code, remember));
     } catch (err) {
       setCodeError(err.message);
       setBusy(false);
     }
   };
+
+  if (step === 'phone' && isEmail) {
+    return (
+      <form onSubmit={send} className="mt-4 space-y-4" noValidate>
+        <Field label="Email address" id="otp-email" hint="We will email you a 6-digit code. No password needed.">
+          <TextInput id="otp-email" type="email" autoComplete="email" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="you@example.com" />
+        </Field>
+        <button type="submit" className="btn-primary w-full" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(phone.trim())}>
+          {busy && <Spinner />} Email me a code
+        </button>
+      </form>
+    );
+  }
 
   if (step === 'phone') {
     return (
@@ -209,12 +229,13 @@ function OtpForm({ remember, setError, onDone, devMode }) {
       <p className="text-sm text-body">
         {sentMsg}{' '}
         <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setStep('phone')}>
-          Change number
+          {isEmail ? 'Change email' : 'Change number'}
         </button>
       </p>
       <OtpInput value={code} onChange={(v) => { setCode(v); setCodeError(''); }} error={codeError} />
       {codeError && <p className="text-[13px] text-danger">{codeError}</p>}
-      <DevNotice show={devMode && devCode}>your code is {devCode} (SMS is not sent in development).</DevNotice>
+      <DevNotice show={devMode && devCode}>your code is {devCode} ({isEmail ? 'email' : 'SMS'} is not sent in development).</DevNotice>
+      {isEmail && <p className="text-xs text-muted">Can&apos;t find it? Check your spam folder.</p>}
       <button type="submit" className="btn-primary w-full" disabled={busy || code.length !== 6}>
         {busy && <Spinner />} Verify and log in
       </button>
