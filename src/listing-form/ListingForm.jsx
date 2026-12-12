@@ -18,7 +18,7 @@ import {
   inr, priceText, thumbOf,
 } from './options';
 
-export const STEPS = ['Basics', 'Location', 'Details', 'Price', 'Amenities', 'Photos & files', 'Review'];
+export const STEPS = ['Basics', 'Location', 'Details', 'Price & contact', 'Amenities', 'Photos & files', 'Review'];
 const MAX_PHOTOS = 30;
 
 const EMPTY = {
@@ -29,6 +29,7 @@ const EMPTY = {
   projectStatus: '', possessionDate: '', reraNumber: '', configurations: [], totalUnits: '', totalTowers: '', projectArea: '',
   price: '', priceMax: '', priceNegotiable: false, maintenance: '', deposit: '',
   amenities: [], description: '', videoUrl: '',
+  contactName: '', contactPhone: '', whatsappPhone: '',
 };
 const NUMBERS = [
   'bhk', 'bathrooms', 'balconies', 'floorNo', 'totalFloors', 'carpetArea', 'areaMax', 'superArea', 'plotArea', 'price', 'priceMax',
@@ -476,6 +477,26 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
               <Checkbox id="neg" checked={Boolean(v.priceNegotiable)} onChange={set('priceNegotiable')}>Price is negotiable</Checkbox>
               <div className="grid gap-4 sm:grid-cols-2">
                 <NumberInput id="maint" label="Maintenance per month (₹, optional)" value={v.maintenance} onChange={set('maintenance')} error={err('maintenance')} />
+              </div>
+
+              {/* Buyers reach this number from the Call and WhatsApp buttons. It is
+                  never printed on the page: they get it after leaving their own details. */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <p className="font-semibold text-heading">Who should buyers contact?</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  Used by the Call and WhatsApp buttons on the listing. Buyers see it only after sharing their own name and mobile, and every contact shows up in Leads.
+                </p>
+                <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                  <Field id="cname" label="Contact name (optional)" error={err('contactName')}>
+                    <TextInput id="cname" value={v.contactName} maxLength={80} onChange={(e) => set('contactName')(e.target.value)} placeholder={isAdmin ? 'e.g. HomiqueGuide Sales' : 'Your name'} error={err('contactName')} />
+                  </Field>
+                  <Field id="cphone" label="Mobile number" error={err('contactPhone')} hint={isAdmin ? "Empty: the lister's or HomiqueGuide's number" : 'Empty: your account mobile number'}>
+                    <TextInput id="cphone" type="tel" inputMode="tel" autoComplete="tel" value={v.contactPhone} maxLength={20} onChange={(e) => set('contactPhone')(e.target.value)} placeholder="98765 43210" error={err('contactPhone')} />
+                  </Field>
+                  <Field id="wphone" label="WhatsApp number (optional)" error={err('whatsappPhone')} hint="Empty: same as the mobile number">
+                    <TextInput id="wphone" type="tel" inputMode="tel" value={v.whatsappPhone} maxLength={20} onChange={(e) => set('whatsappPhone')(e.target.value)} placeholder="98765 43210" error={err('whatsappPhone')} />
+                  </Field>
+                </div>
               </div>
             </>
           )}

@@ -4,6 +4,7 @@ import { KeyRound, Mail, Smartphone, ArrowRight } from 'lucide-react';
 import AuthLayout from '../layouts/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import { api, googleStartUrl } from '../lib/api';
+import { siteReturn, rememberNext } from '../lib/returnTo';
 import {
   Alert,
   Checkbox,
@@ -48,6 +49,11 @@ export default function Login() {
   ].filter(Boolean);
 
   const goNext = (account) => {
+    const site = siteReturn(params.get('next'));
+    if (site) {
+      window.location.replace(site);
+      return;
+    }
     setAccount(account);
     navigate(location.state?.from || safeNext(params.get('next')) || '/', { replace: true });
   };
@@ -103,7 +109,7 @@ export default function Login() {
       {config?.google && (
         <>
           <Divider>or</Divider>
-          <a href={googleStartUrl(null, remember)} className="btn-outline w-full">
+          <a href={googleStartUrl(null, remember)} onClick={() => rememberNext(params.get('next'))} className="btn-outline w-full">
             <GoogleIcon /> Continue with Google
           </a>
           <p className="mt-2 text-center text-xs text-muted">New here? Continuing with Google creates a buyer account.</p>

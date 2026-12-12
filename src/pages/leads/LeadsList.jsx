@@ -27,6 +27,8 @@ const SOURCE = {
   social: 'Social media',
   other: 'Other',
   contact: 'Contact form',
+  whatsapp_click: 'WhatsApp chat',
+  call_click: 'Phone number viewed',
 };
 export const sourceLabel = (s) => SOURCE[s] || s;
 

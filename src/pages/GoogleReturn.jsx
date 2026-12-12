@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Spinner } from '../components/ui';
+import { siteReturn, takeNext } from '../lib/returnTo';
 
 // Google sends people back here after the API has set the session cookie.
 export default function GoogleReturn() {
@@ -12,7 +13,12 @@ export default function GoogleReturn() {
 
   useEffect(() => {
     if (error) return;
-    refresh().then(() => navigate(params.get('new') ? '/?welcome=1' : '/', { replace: true }));
+    const next = takeNext();
+    refresh().then(() => {
+      const site = !params.get('new') && siteReturn(next);
+      if (site) window.location.replace(site);
+      else navigate(params.get('new') ? '/?welcome=1' : '/', { replace: true });
+    });
   }, [error, params, refresh, navigate]);
 
   if (error) return <Navigate to={`/login?error=${encodeURIComponent(error)}`} replace />;

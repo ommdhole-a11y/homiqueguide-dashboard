@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Logo, Spinner } from './components/ui';
 import DashboardLayout from './layouts/DashboardLayout';
 import Login, { safeNext } from './pages/Login';
+import { siteReturn } from './lib/returnTo';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -59,7 +60,15 @@ function Section({ name, children }) {
 function GuestOnly({ children }) {
   const { account, loading } = useAuth();
   if (loading) return <Splash />;
-  if (account) return <Navigate to={safeNext(new URLSearchParams(window.location.search).get('next')) || '/'} replace />;
+  if (account) {
+    const next = new URLSearchParams(window.location.search).get('next');
+    const site = siteReturn(next);
+    if (site) {
+      window.location.replace(site);
+      return <Splash />;
+    }
+    return <Navigate to={safeNext(next) || '/'} replace />;
+  }
   return children;
 }
 
