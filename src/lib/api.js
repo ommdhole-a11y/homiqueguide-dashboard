@@ -55,12 +55,13 @@ export const app = {
 // Uploads a photo or PDF; returns { url, kind }.
 // use = 'listing' for listing photos and floor plans (public image storage);
 // anything else (verification papers, listing documents) stays on our server.
-export async function uploadFile(file, use) {
+export async function uploadFile(file, use, propertyId) {
   const fd = new FormData();
   fd.append('file', file);
   let res;
   try {
-    res = await fetch(`${API_BASE}/app/uploads${use === 'listing' ? '?use=listing' : ''}`, { method: 'POST', credentials: 'include', headers: { 'X-HQ-Client': '1' }, body: fd });
+    const q = use === 'listing' ? `?use=listing${propertyId ? `&property=${encodeURIComponent(propertyId)}` : ''}` : '';
+    res = await fetch(`${API_BASE}/app/uploads${q}`, { method: 'POST', credentials: 'include', headers: { 'X-HQ-Client': '1' }, body: fd });
   } catch {
     throw new ApiError('Upload failed. Check your internet connection.', 0);
   }

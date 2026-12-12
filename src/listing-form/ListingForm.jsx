@@ -2,7 +2,8 @@
 // admin panel (the admin copy is synced from here: npm run sync:listing-form).
 // Everything app-specific comes in through `adapter`:
 //   meta(), get(id), create(body), update(id, body), saveMedia(id, items),
-//   upload(file, use) -> { url, kind }   use: 'listing' | 'document'
+//   upload(file, use, listingId) -> { url, kind }   use: 'listing' | 'document'
+//     (listingId lets the server name photos after the listing, for SEO)
 //   fileUrl(url), publicUrl(listing)
 //   owner mode: submit(id)        admin mode: publish(id), unpublish(id)
 
@@ -260,6 +261,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
     if (r) setListing((l) => ({ ...l, ...r }));
   }
 
+  const uploadFor = (file, use) => adapter.upload(file, use, id);
   const images = media.filter((m) => m.kind === 'image');
   const plans = media.filter((m) => m.kind === 'floor_plan');
   const docs = media.filter((m) => m.kind === 'document');
@@ -500,7 +502,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                   hint="JPG, PNG or WebP up to 15 MB each. Photos are never cropped and are saved as WebP automatically. The first photo is the cover."
                   accept="image/jpeg,image/png,image/webp,image/avif"
                   use="listing"
-                  upload={adapter.upload}
+                  upload={uploadFor}
                   max={MAX_PHOTOS - images.length}
                   disabled={readOnly || images.length >= MAX_PHOTOS}
                   onUploaded={(files) => replaceKind('image', [...images, ...files.filter((f) => f.kind === 'image').map((f) => ({ url: f.url, caption: '' }))])}
@@ -509,14 +511,14 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
               <div>
                 <h3 className="mb-2 font-semibold text-heading">Floor plans</h3>
                 {plans.length > 0 && <div className="mb-3"><MediaList items={plans} fileUrl={adapter.fileUrl} onChange={(list, local) => replaceKind('floor_plan', list, local)} disabled={readOnly} /></div>}
-                <Uploader label="Add floor plan" hint="Image or PDF" accept="image/*,application/pdf" use="listing" upload={adapter.upload} disabled={readOnly}
+                <Uploader label="Add floor plan" hint="Image or PDF" accept="image/*,application/pdf" use="listing" upload={uploadFor} disabled={readOnly}
                   onUploaded={(files) => replaceKind('floor_plan', [...plans, ...files.map((f) => ({ url: f.url, caption: '' }))])} />
               </div>
               <div>
                 <h3 className="mb-1 font-semibold text-heading">Documents</h3>
                 <p className="mb-2 text-[13px] text-muted">Brochure, sale deed or RERA certificate. Not shown on the website: only the listing owner and our review team see these.</p>
                 {docs.length > 0 && <div className="mb-3"><MediaList items={docs} fileUrl={adapter.fileUrl} onChange={(list, local) => replaceKind('document', list, local)} disabled={readOnly} /></div>}
-                <Uploader label="Add document" hint="PDF up to 10 MB, or a photo" accept="application/pdf,image/*" use="document" upload={adapter.upload} disabled={readOnly}
+                <Uploader label="Add document" hint="PDF up to 10 MB, or a photo" accept="application/pdf,image/*" use="document" upload={uploadFor} disabled={readOnly}
                   onUploaded={(files) => replaceKind('document', [...docs, ...files.map((f) => ({ url: f.url, caption: '' }))])} />
               </div>
               <Field id="video" label="Video tour link (optional)" error={err('videoUrl')} hint="YouTube or Vimeo link">
