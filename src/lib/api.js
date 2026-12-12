@@ -91,6 +91,7 @@ export const api = {
   logoutAll: () => request('/account/logout-all', { method: 'POST' }),
   forgot: (identifier) => request('/account/password/forgot', { method: 'POST', body: { identifier } }),
   reset: (body) => request('/account/password/reset', { method: 'POST', body }),
+  setPhone: (phone) => request('/account/me/phone', { method: 'POST', body: { phone } }).then((r) => r.data),
   updateMe: (body) => request('/account/me', { method: 'PATCH', body }).then((r) => r.data),
   changePassword: (currentPassword, newPassword) =>
     request('/account/password/change', { method: 'POST', body: { currentPassword, newPassword } }),

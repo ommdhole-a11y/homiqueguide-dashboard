@@ -5,6 +5,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 import Login, { safeNext } from './pages/Login';
 import { siteReturn } from './lib/returnTo';
 import Register from './pages/Register';
+import AddPhone from './pages/AddPhone';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import GoogleReturn from './pages/GoogleReturn';
@@ -47,6 +48,8 @@ function RequireAccount({ children }) {
   const location = useLocation();
   if (loading) return <Splash />;
   if (!account) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // A mobile number is required on every account (Google sign-ups and older accounts may lack one).
+  if (!account.phone) return <AddPhone />;
   return children;
 }
 
@@ -62,6 +65,7 @@ function GuestOnly({ children }) {
   if (loading) return <Splash />;
   if (account) {
     const next = new URLSearchParams(window.location.search).get('next');
+    if (!account.phone) return <AddPhone next={next || ''} />;
     const site = siteReturn(next);
     if (site) {
       window.location.replace(site);

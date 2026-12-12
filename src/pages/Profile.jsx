@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { roleLabel } from '../lib/roles';
 import { Alert, Field, Spinner, TextInput } from '../components/ui';
 import RolesCard from './RolesCard';
+import { phoneProblem } from './AddPhone';
 
 function Verified({ ok }) {
   return ok ? (
@@ -16,7 +17,7 @@ function Verified({ ok }) {
 
 export default function Profile() {
   const { account, setAccount } = useAuth();
-  const [form, setForm] = useState({ name: account.name, ...account.profile });
+  const [form, setForm] = useState({ name: account.name, phone: account.phone || '', ...account.profile });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ tone: '', text: '' });
   const [fields, setFields] = useState({});
@@ -28,7 +29,16 @@ export default function Profile() {
     setMsg({});
     setFields({});
     try {
-      const { name, ...profile } = form;
+      const { name, phone, ...profile } = form;
+      if (phone.trim() !== (account.phone || '')) {
+        const problem = phoneProblem(phone);
+        if (problem) {
+          setFields({ phone: problem });
+          setMsg({ tone: 'error', text: problem });
+          return;
+        }
+        await api.setPhone(phone);
+      }
       setAccount(await api.updateMe({ name, profile }));
       setMsg({ tone: 'success', text: 'Profile saved.' });
     } catch (err) {
@@ -59,8 +69,8 @@ export default function Profile() {
             <Field label="Email" id="email" right={<Verified ok={account.emailVerified} />} hint="Contact support to change your email.">
               <TextInput id="email" value={account.email} disabled className="bg-slate-50 text-muted" />
             </Field>
-            <Field label="Mobile number" id="phone" right={<Verified ok={account.phoneVerified} />} hint="Contact support to change your number.">
-              <TextInput id="phone" value={account.phone || 'Not added'} disabled className="bg-slate-50 text-muted" />
+            <Field label="Mobile number" id="phone" right={<Verified ok={account.phoneVerified} />} error={fields.phone} hint="Buyers and listers reach you on this number. Never shown publicly.">
+              <TextInput id="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} error={fields.phone} placeholder="98765 43210" maxLength={16} />
             </Field>
             <Field label="City" id="city">
               <TextInput id="city" value={form.city} onChange={set('city')} placeholder="e.g. Pune" autoComplete="address-level2" />

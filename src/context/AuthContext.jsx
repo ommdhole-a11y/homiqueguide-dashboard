@@ -10,9 +10,12 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     try {
-      setAccount(await api.me());
+      const a = await api.me();
+      setAccount(a);
+      return a;
     } catch {
       setAccount(null);
+      return null;
     }
   }, []);
 

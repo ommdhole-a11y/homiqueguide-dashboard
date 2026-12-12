@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Spinner } from '../components/ui';
-import { siteReturn, takeNext } from '../lib/returnTo';
+import { siteReturn, takeNext, rememberNext } from '../lib/returnTo';
 
 // Google sends people back here after the API has set the session cookie.
 export default function GoogleReturn() {
@@ -14,7 +14,13 @@ export default function GoogleReturn() {
   useEffect(() => {
     if (error) return;
     const next = takeNext();
-    refresh().then(() => {
+    refresh().then((account) => {
+      // No mobile number yet: the dashboard asks for it first, then goes on to `next`.
+      if (account && !account.phone) {
+        rememberNext(next);
+        navigate('/', { replace: true });
+        return;
+      }
       const site = !params.get('new') && siteReturn(next);
       if (site) window.location.replace(site);
       else navigate(params.get('new') ? '/?welcome=1' : '/', { replace: true });

@@ -50,6 +50,13 @@ export default function Login() {
 
   const goNext = (account) => {
     const site = siteReturn(params.get('next'));
+    // Accounts without a mobile number add it first (the dashboard asks), then return.
+    if (site && !account?.phone) {
+      rememberNext(params.get('next'));
+      setAccount(account);
+      navigate('/', { replace: true });
+      return;
+    }
     if (site) {
       window.location.replace(site);
       return;
