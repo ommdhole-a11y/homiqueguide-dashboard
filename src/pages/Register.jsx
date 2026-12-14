@@ -67,7 +67,8 @@ export default function Register() {
   const typeInfo = ACCOUNT_TYPES.find((t) => t.key === type);
   const isCompany = Boolean(typeInfo?.company);
   // What must be confirmed with a code before the account is created, in order.
-  const checks = [config?.emailOtp && 'email', config?.smsOtp && 'phone'].filter(Boolean);
+  // Email is not confirmed with a code at signup; only the mobile, once SMS is live.
+  const checks = [config?.smsOtp && 'phone'].filter(Boolean);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const setCompany = (key) => (e) => setForm((f) => ({ ...f, company: { ...f.company, [key]: e.target.value } }));
 
