@@ -191,7 +191,7 @@ function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max 
   );
 }
 
-export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep, setStep, onCreated, companies = [], defaultOrgId = '' }) {
+export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep, setStep, onCreated, companies = [], defaultOrgId = '', defaultContact = null }) {
   const isAdmin = mode === 'admin';
   const isNew = !id;
   const step = Math.min(Math.max(Number(rawStep) || 0, 0), STEPS.length - 1);
@@ -305,6 +305,8 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
 
   const isLand = v.category === 'land';
   const isRent = v.purpose === 'rent';
+  // Company listings show the company name; personal ones the account name (as the server does).
+  const defaultName = (v.organizationId && companies.find((c) => c.id === v.organizationId)?.name) || defaultContact?.name || '';
   const isProject = v.purpose === 'project';
   const st = listing ? STATE[listing.state] : null;
   const unitLabel = AREA_UNITS.find((u) => u.value === v.areaUnit)?.label || v.areaUnit;
@@ -568,12 +570,17 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                 <p className="mt-0.5 text-xs text-muted">
                   Used by the Call and WhatsApp buttons. People see it only after sharing their own name and mobile, and every contact shows up in Leads.
                 </p>
+                {defaultContact?.phone && !v.contactPhone && (
+                  <p className="mt-2 rounded-xl bg-white px-3 py-2 text-[13px] text-body ring-1 ring-slate-200">
+                    Leave these empty to use your account: <strong className="text-heading">{defaultName}</strong>, <strong className="text-heading">{defaultContact.phone}</strong>. Fill them in only for a different person or number.
+                  </p>
+                )}
                 <div className="mt-3 grid gap-4 sm:grid-cols-3">
                   <Field id="cname" label="Contact name" error={err('contactName')}>
-                    <TextInput id="cname" value={v.contactName} maxLength={80} onChange={(e) => set('contactName')(e.target.value)} placeholder={isAdmin ? 'e.g. HomiqueGuide Sales' : 'Your name'} error={err('contactName')} />
+                    <TextInput id="cname" value={v.contactName} maxLength={80} onChange={(e) => set('contactName')(e.target.value)} placeholder={isAdmin ? 'e.g. HomiqueGuide Sales' : defaultName || 'Your name'} error={err('contactName')} />
                   </Field>
-                  <Field id="cphone" label="Mobile number" error={err('contactPhone')} hint={isAdmin ? "Empty: the lister's or HomiqueGuide's number" : 'Empty: your account mobile number'}>
-                    <TextInput id="cphone" type="tel" inputMode="tel" autoComplete="tel" value={v.contactPhone} maxLength={20} onChange={(e) => set('contactPhone')(e.target.value)} placeholder="98765 43210" error={err('contactPhone')} />
+                  <Field id="cphone" label="Mobile number" error={err('contactPhone')} hint={isAdmin ? "Empty: the lister's or HomiqueGuide's number" : defaultContact?.phone ? `Empty: ${defaultContact.phone} (your account)` : 'Empty: your account mobile number'}>
+                    <TextInput id="cphone" type="tel" inputMode="tel" autoComplete="tel" value={v.contactPhone} maxLength={20} onChange={(e) => set('contactPhone')(e.target.value)} placeholder={defaultContact?.phone || '98765 43210'} error={err('contactPhone')} />
                   </Field>
                   <Field id="wphone" label="WhatsApp number" error={err('whatsappPhone')} hint="Empty: same as the mobile number">
                     <TextInput id="wphone" type="tel" inputMode="tel" value={v.whatsappPhone} maxLength={20} onChange={(e) => set('whatsappPhone')(e.target.value)} placeholder="98765 43210" error={err('whatsappPhone')} />

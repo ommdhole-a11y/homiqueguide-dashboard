@@ -41,6 +41,7 @@ export default function PropertyWizard() {
         onCreated={(newId, step) => navigate(`/properties/${newId}?step=${step}`, { replace: true })}
         companies={companies}
         defaultOrgId={defaultOrgId}
+        defaultContact={account ? { name: account.name, phone: account.phone } : null}
       />
     </div>
   );
