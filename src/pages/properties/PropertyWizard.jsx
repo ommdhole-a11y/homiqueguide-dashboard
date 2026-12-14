@@ -1,6 +1,8 @@
 // Dashboard page around the shared listing form (src/listing-form).
+import { useCallback, useEffect, useState } from 'react';
+import { Modal } from '../../components/kit';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { app, fileUrl, uploadFile } from '../../lib/api';
 import { publicUrl } from '../../lib/listing';
@@ -24,6 +26,8 @@ export default function PropertyWizard() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { account } = useAuth();
+  const [submitted, setSubmitted] = useState(false);
+  const toList = useCallback(() => navigate('/properties', { replace: true }), [navigate]);
   const companies = account.organizations || [];
   const defaultOrgId = ['agency', 'developer'].includes(account.activeRole) ? companies[0]?.id || '' : '';
 
@@ -42,7 +46,39 @@ export default function PropertyWizard() {
         companies={companies}
         defaultOrgId={defaultOrgId}
         defaultContact={account ? { name: account.name, phone: account.phone } : null}
+        onFinished={(action) => action === 'submit' && setSubmitted(true)}
       />
+      <SubmittedPopup open={submitted} onDone={toList} />
     </div>
+  );
+}
+
+// After "Submit for review": confirm it, then go back to My properties.
+const REDIRECT_SECONDS = 4;
+function SubmittedPopup({ open, onDone }) {
+  const [left, setLeft] = useState(REDIRECT_SECONDS);
+  useEffect(() => {
+    if (!open) return undefined;
+    setLeft(REDIRECT_SECONDS);
+    const t = setInterval(() => setLeft((n) => n - 1), 1000);
+    const go = setTimeout(onDone, REDIRECT_SECONDS * 1000);
+    return () => { clearInterval(t); clearTimeout(go); };
+  }, [open, onDone]);
+  return (
+    <Modal
+      open={open}
+      onClose={onDone}
+      title="Listing submitted"
+      footer={<button className="btn-primary" onClick={onDone}>Go to My properties</button>}
+    >
+      <div className="text-center">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <CheckCircle2 className="h-9 w-9" />
+        </span>
+        <p className="mt-4 text-lg font-bold text-heading">Thank you! Your property is sent for review.</p>
+        <p className="mt-1 text-sm text-body">Our team usually checks it within one working day. You will get a notification when it goes live.</p>
+        <p className="mt-4 text-xs text-muted" aria-live="polite">Taking you to My properties in {Math.max(left, 0)}s…</p>
+      </div>
+    </Modal>
   );
 }
