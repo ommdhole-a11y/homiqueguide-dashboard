@@ -23,8 +23,8 @@ import {
 export const STEPS = ['Basics', 'Details & price', 'Photos', 'More (optional)', 'Review'];
 const REVIEW = 4;
 // Where each field lives, so a save error opens the step that shows it.
-const BASICS = ['purpose', 'category', 'type', 'city', 'locality', 'builderName', 'organizationId'];
-const MORE = ['description', 'amenities', 'superArea', 'balconies', 'propertyAge', 'facing', 'totalUnits', 'totalTowers', 'projectArea',
+const BASICS = ['purpose', 'transactionType', 'category', 'type', 'city', 'locality', 'builderName', 'organizationId'];
+const MORE = ['description', 'amenities', 'ownership', 'otherRooms', 'superArea', 'balconies', 'propertyAge', 'facing', 'totalUnits', 'totalTowers', 'projectArea',
   'address', 'pincode', 'latitude', 'longitude', 'contactName', 'contactPhone', 'whatsappPhone', 'videoUrl'];
 function stepOfField(k, { isProject, isRent }) {
   if (BASICS.includes(k)) return 0;
@@ -36,6 +36,16 @@ function stepOfField(k, { isProject, isRent }) {
 const BHK_CHOICES = [{ value: '0', label: '1 RK' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }, { value: '5', label: '5+' }];
 const TENANT_CHOICES = [{ value: 'any', label: 'Anyone' }, { value: 'family', label: 'Family' }, { value: 'bachelors', label: 'Bachelors' }, { value: 'company', label: 'Company' }];
 const MAX_PHOTOS = 30;
+// Indian buyers ask this first: a fresh booking from the builder, or resale.
+const TRANSACTION_CHOICES = [
+  ['new', 'New booking', 'First sale, from builder or first owner'],
+  ['resale', 'Resale', 'Owned before, now being sold again'],
+];
+const OWNERSHIP_CHOICES = [
+  { value: '', label: 'Not specified' }, { value: 'freehold', label: 'Freehold' }, { value: 'leasehold', label: 'Leasehold' },
+  { value: 'cooperative', label: 'Co-operative society' }, { value: 'poa', label: 'Power of attorney' },
+];
+const OTHER_ROOMS = ['Pooja room', 'Study room', 'Servant room', 'Store room'];
 
 const EMPTY = {
   purpose: 'sale', category: 'residential', type: 'Apartment', title: '', organizationId: '', builderName: '',
@@ -47,10 +57,11 @@ const EMPTY = {
   amenities: [], description: '', videoUrl: '',
   contactName: '', contactPhone: '', whatsappPhone: '',
   availableFrom: '', preferredTenants: '',
+  transactionType: '', ownership: '', coveredParking: '', openParking: '', otherRooms: [],
 };
 const NUMBERS = [
   'bhk', 'bathrooms', 'balconies', 'floorNo', 'totalFloors', 'carpetArea', 'areaMax', 'superArea', 'plotArea', 'price', 'priceMax',
-  'maintenance', 'deposit', 'latitude', 'longitude', 'totalUnits', 'totalTowers', 'projectArea',
+  'maintenance', 'deposit', 'coveredParking', 'openParking', 'latitude', 'longitude', 'totalUnits', 'totalTowers', 'projectArea',
 ];
 
 const fromListing = (p) => {
@@ -357,6 +368,24 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                   ))}
                 </div>
               </Field>
+              {v.purpose === 'sale' && (
+                <Field label="New booking or resale?" hint="Shown on your listing.">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {TRANSACTION_CHOICES.map(([t, label, hint]) => (
+                      <button
+                        type="button"
+                        key={t}
+                        onClick={() => set('transactionType')(t)}
+                        aria-pressed={v.transactionType === t}
+                        className={`rounded-2xl p-3 text-left transition ${v.transactionType === t ? 'bg-primary-light ring-2 ring-primary' : 'bg-white ring-1 ring-slate-200 hover:ring-primary/40'}`}
+                      >
+                        <span className={`block font-bold ${v.transactionType === t ? 'text-primary' : 'text-heading'}`}>{label}</span>
+                        <span className="mt-0.5 block text-xs text-muted">{hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              )}
               <Field label="Property category"><Chips options={meta.categories} value={v.category} onChange={set('category')} labels={CATEGORY_LABELS} /></Field>
               <Field label="Property type"><Chips options={types} value={v.type} onChange={set('type')} labels={TYPE_LABELS} /></Field>
               {isProject && (
@@ -452,9 +481,21 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                       <Select id="poss" value={v.possession} onChange={set('possession')} options={[{ value: '', label: 'Choose…' }, { value: 'ready', label: 'Ready to move' }, { value: 'under_construction', label: 'Under construction' }]} />
                     </Field>
                   )}
+                  {!isRent && !isLand && v.possession === 'under_construction' && (
+                    <Field id="psdate" label="Expected possession (month)" error={err('possessionDate')}>
+                      <TextInput id="psdate" type="month" value={v.possessionDate} onChange={(e) => set('possessionDate')(e.target.value)} error={err('possessionDate')} min="2000-01" max="2099-12" />
+                    </Field>
+                  )}
                 </div>
                 <div className="mt-3"><Checkbox id="neg" checked={Boolean(v.priceNegotiable)} onChange={set('priceNegotiable')}>{isRent ? 'Rent is negotiable' : 'Price is negotiable'}</Checkbox></div>
               </div>
+
+              {!isLand && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <NumberInput id="cpark" label="Covered parking" value={v.coveredParking} onChange={set('coveredParking')} error={err('coveredParking')} max="50" hint="Basement, stilt or garage. 0 if none." />
+                  <NumberInput id="opark" label="Open parking" value={v.openParking} onChange={set('openParking')} error={err('openParking')} max="50" hint="0 if none." />
+                </div>
+              )}
 
               {isRent && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -524,7 +565,17 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                     <Select id="facing" value={v.facing} onChange={set('facing')} options={meta.facing.map((f) => ({ value: f, label: f ? f.replace(/(^|-)\w/g, (c) => c.toUpperCase()) : 'Not specified' }))} />
                   </Field>
                   {!isRent && <NumberInput id="maint" label="Maintenance per month (₹)" value={v.maintenance} onChange={set('maintenance')} error={err('maintenance')} />}
+                  {v.purpose === 'sale' && (
+                    <Field id="own" label="Ownership">
+                      <Select id="own" value={v.ownership} onChange={set('ownership')} options={OWNERSHIP_CHOICES} />
+                    </Field>
+                  )}
                 </div>
+              )}
+              {!isProject && v.category === 'residential' && (
+                <Field label="Other rooms" hint="Pick any that the home has.">
+                  <Chips multiple options={OTHER_ROOMS} value={v.otherRooms} onChange={set('otherRooms')} />
+                </Field>
               )}
               {isProject && (
                 <div className="grid gap-4 sm:grid-cols-4">

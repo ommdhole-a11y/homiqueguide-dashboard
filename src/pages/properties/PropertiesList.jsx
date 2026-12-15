@@ -1,8 +1,8 @@
 import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil } from 'lucide-react';
-import { app, fileUrl } from '../../lib/api';
+import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic } from 'lucide-react';
+import { app, fileUrl, SITE_URL } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
 import { PageHeader, Badge, Empty, Loading, Tabs, Pager, useLoad, ErrorBox, Modal } from '../../components/kit';
@@ -82,7 +82,7 @@ export default function PropertiesList() {
       <PageHeader
         title="My properties"
         subtitle="Create listings, send them for review and track how they perform."
-        actions={<Link to="/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> Post a property</Link>}
+        actions={<div className="flex flex-wrap gap-2"><a href={`${SITE_URL}/list-property-with-ai`} className="btn-outline"><Mic className="h-4 w-4" /> List by voice</a><Link to="/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> Post a property</Link></div>}
       />
       <Tabs tabs={FILTERS} value={state} onChange={(v) => { setState(v); setPage(1); }} />
       <form className="relative mb-4 max-w-md" onSubmit={(e) => { e.preventDefault(); setSearch(q); setPage(1); }}>
@@ -97,7 +97,7 @@ export default function PropertiesList() {
           <div className="p-5"><ErrorBox error={error} onRetry={reload} /></div>
         ) : !data.data.length ? (
           <Empty Icon={Building} title={state || search ? 'No listings match' : 'No listings yet'} action={!state && !search && <Link to="/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> Post your first property</Link>}>
-            {!state && !search && 'Add photos, price and details. Our team reviews each listing before it goes live.'}
+            {!state && !search && <>Add photos, price and details. Our team reviews each listing before it goes live. Or <a href={`${SITE_URL}/list-property-with-ai`} className="font-semibold text-primary hover:underline">list it just by talking</a>, in Hindi or English.</>}
           </Empty>
         ) : (
           <>

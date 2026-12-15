@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Circle, ArrowRight, Building, Users2, CalendarDays, ListChecks, Eye, Heart, MessageSquareText, HardHat, Wallet, Plus } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowRight, Building, Users2, CalendarDays, ListChecks, Eye, Heart, MessageSquareText, HardHat, Wallet, Plus, Mic } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { app, SITE_URL } from '../lib/api';
 import { inr } from '../lib/format';
@@ -57,6 +57,7 @@ export default function Overview() {
       <p className="mt-2 max-w-xl text-sm text-white/80">Working as {roleLabel(account.activeRole)}{account.organizations.length ? ` · ${account.organizations.map((o) => o.name).join(', ')}` : ''}</p>
       <div className="mt-5 flex flex-wrap gap-2">
         {s.has('properties') && <Link to="/properties/new" className="btn bg-white text-primary-deep hover:bg-white/90"><Plus className="h-4 w-4" /> Post a property</Link>}
+        {s.has('properties') && <a href={`${SITE_URL}/list-property-with-ai`} className="btn bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25"><Mic className="h-4 w-4" /> List by voice <span className="rounded bg-emerald-400 px-1.5 text-[10px] font-bold uppercase text-emerald-950">New</span></a>}
         {s.has('saved') && <a href={`${SITE_URL}/properties`} className="btn bg-white text-primary-deep hover:bg-white/90">Browse properties</a>}
         {s.has('partnerProjects') && <Link to="/partner" className="btn bg-white text-primary-deep hover:bg-white/90">Register a buyer</Link>}
       </div>
