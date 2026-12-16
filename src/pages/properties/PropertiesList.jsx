@@ -1,7 +1,7 @@
 import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic } from 'lucide-react';
+import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone } from 'lucide-react';
 import { app, fileUrl, SITE_URL } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
@@ -116,10 +116,16 @@ export default function PropertiesList() {
                       {[p.locality, p.city].filter(Boolean).join(', ') || 'Location not set'} · {PURPOSE_LABELS[p.purpose] || 'Sell'} · {priceText(p)}
                     </p>
                     <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> {p.views} views</span>
-                      <Link to={`/leads?propertyId=${p.id}`} className="inline-flex items-center gap-1 hover:text-primary"><Users2 className="h-3.5 w-3.5" /> {p.leadCount} leads</Link>
                       <span>Updated {timeAgo(p.updatedAt)}</span>
                     </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Stat Icon={Eye} n={p.stats?.views ?? p.views} label="views" tone="text-primary" />
+                      <Stat Icon={Heart} n={p.stats?.saves} label="saves" tone="text-rose-500" />
+                      <Stat Icon={Share2} n={p.stats?.shares} label="shares" tone="text-sky-600" />
+                      <Stat Icon={MessageCircle} n={p.stats?.whatsapp} label="WhatsApp" tone="text-emerald-600" />
+                      <Stat Icon={Phone} n={p.stats?.calls} label="calls" tone="text-indigo-600" />
+                      <Link to={`/leads?propertyId=${p.id}`} className="hover:ring-primary/40 rounded-full ring-1 ring-transparent"><Stat Icon={Users2} n={p.stats?.leads ?? p.leadCount} label="leads" tone="text-amber-600" /></Link>
+                    </div>
                   </div>
                   <Actions p={p} onDone={reload} onError={setActionError} />
                 </li>
@@ -130,5 +136,14 @@ export default function PropertiesList() {
         )}
       </div>
     </div>
+  );
+}
+
+// One engagement count chip (views, saves, shares, WhatsApp, calls, leads).
+function Stat({ Icon, n, label, tone }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-xs text-body ring-1 ring-slate-200/70" title={label}>
+      <Icon className={`h-3.5 w-3.5 ${tone}`} /> <strong className="font-semibold text-heading">{n ?? 0}</strong> {label}
+    </span>
   );
 }

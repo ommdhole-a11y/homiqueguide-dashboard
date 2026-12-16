@@ -1,13 +1,41 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Phone, MessageCircle, Mail, CalendarPlus, AlarmClock, StickyNote, Trash2, Check, Building, HardHat, Trophy, PhoneCall, MessagesSquare,
+  ArrowLeft, Phone, MessageCircle, Mail, CalendarPlus, AlarmClock, StickyNote, Trash2, Check, Building, HardHat, Trophy, PhoneCall, MessagesSquare, MapPin, ExternalLink,
 } from 'lucide-react';
+import { fileUrl, SITE_URL } from '../../lib/api';
+import { priceText } from '../../listing-form/options';
 import { app } from '../../lib/api';
 import { fmtDateTime, timeAgo, telLink, waLink, toLocalInput, fromLocalInput, inr, toDate } from '../../lib/format';
 import { Card, Badge, Loading, ErrorBox, Modal, Select, TextArea, useLoad, useAction } from '../../components/kit';
 import { Alert, Field, TextInput, Spinner } from '../../components/ui';
 import { STAGES, stageTone, sourceLabel } from './LeadsList';
+
+// The listing this lead asked about: photo, title, place and price.
+function PropertyCard({ lead }) {
+  const cover = lead.propertyCover;
+  return (
+    <div className="card overflow-hidden">
+      <div className="relative aspect-[16/9] max-h-60 w-full bg-slate-100">
+        {cover ? (
+          <img src={fileUrl(cover)} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex h-full items-center justify-center"><Building className="h-10 w-10 text-slate-300" /></span>
+        )}
+        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary shadow-sm">Enquiry for</span>
+      </div>
+      <div className="p-4">
+        <Link to={`/properties/${lead.propertyId}`} className="font-semibold text-heading hover:text-primary">{lead.propertyTitle}</Link>
+        {lead.propertyPlace && <p className="mt-1 flex items-center gap-1 text-sm text-muted"><MapPin className="h-3.5 w-3.5" /> {lead.propertyPlace}</p>}
+        {lead.propertyPrice ? <p className="mt-2 text-lg font-extrabold text-heading">{priceText({ price: lead.propertyPrice, purpose: lead.propertyPurpose })}</p> : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link to={`/leads?propertyId=${lead.propertyId}`} className="btn-outline text-xs">All leads for this property</Link>
+          {lead.propertyLive && lead.propertySlug && <a href={`${SITE_URL}/properties/${lead.propertySlug}`} target="_blank" rel="noreferrer" className="btn-ghost text-xs"><ExternalLink className="h-3.5 w-3.5" /> View live</a>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const KIND = {
   created: ['Lead created', StickyNote],
@@ -106,6 +134,7 @@ export default function LeadDetail() {
         </div>
 
         <div className="space-y-5">
+          {lead.propertyId && <PropertyCard lead={lead} />}
           <Card title="Details">
             <dl className="space-y-3 text-sm">
               <div><dt className="text-muted">Mobile</dt><dd className="font-medium text-heading">{lead.phone}</dd></div>

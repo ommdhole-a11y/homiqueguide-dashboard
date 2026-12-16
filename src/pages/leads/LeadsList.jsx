@@ -1,8 +1,40 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Users2, Search, LayoutList, Columns3, Phone, MessageCircle, Building, HardHat } from 'lucide-react';
-import { app } from '../../lib/api';
-import { timeAgo, telLink, waLink } from '../../lib/format';
+import { Plus, Users2, Search, LayoutList, Columns3, Phone, MessageCircle, Building, HardHat, AlarmClock, MapPin, CalendarClock, ChevronRight } from 'lucide-react';
+import { app, fileUrl } from '../../lib/api';
+import { timeAgo, telLink, waLink, fmtDateTime, toDate } from '../../lib/format';
+import { priceText } from '../../listing-form/options';
+
+// Small photo of the listing the lead asked about.
+export function PropertyThumb({ url, className = 'h-12 w-16' }) {
+  return (
+    <span className={`flex ${className} shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200/70`}>
+      {url ? <img src={fileUrl(url.replace('.webp', '-640.webp'))} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.src = fileUrl(url); }} /> : <Building className="h-5 w-5 text-slate-300" />}
+    </span>
+  );
+}
+
+const tzOffset = new Date().getTimezoneOffset();
+function FollowUpBar() {
+  const overdue = useLoad(() => app.get('/follow-ups', { bucket: 'overdue', tzOffset }).then((r) => r.data), []);
+  const today = useLoad(() => app.get('/follow-ups', { bucket: 'today', tzOffset }).then((r) => r.data), []);
+  const upcoming = useLoad(() => app.get('/follow-ups', { bucket: 'upcoming', tzOffset }).then((r) => r.data), []);
+  const items = [
+    ['Overdue', overdue.data?.length, 'bg-red-50 text-danger ring-red-100', AlarmClock],
+    ['Due today', today.data?.length, 'bg-amber-50 text-amber-700 ring-amber-100', CalendarClock],
+    ['Upcoming', upcoming.data?.length, 'bg-primary-light text-primary ring-primary/10', CalendarClock],
+  ];
+  return (
+    <Link to="/follow-ups" className="mb-4 grid gap-2 sm:grid-cols-3">
+      {items.map(([label, n, tone, Icon]) => (
+        <span key={label} className={`flex items-center justify-between rounded-2xl px-4 py-3 ring-1 transition hover:-translate-y-0.5 hover:shadow-card ${tone}`}>
+          <span className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4" /> {label} follow-ups</span>
+          <span className="flex items-center gap-1 text-lg font-extrabold">{n ?? '…'}<ChevronRight className="h-4 w-4 opacity-60" /></span>
+        </span>
+      ))}
+    </Link>
+  );
+}
 import { PageHeader, Badge, Empty, Loading, Pager, useLoad, ErrorBox, Modal, Select, TextArea, useAction } from '../../components/kit';
 import { Alert, Field, TextInput, Spinner } from '../../components/ui';
 
@@ -97,7 +129,11 @@ function Board({ filters, onError }) {
               {col.leads.map((l) => (
                 <li key={l.id} draggable onDragStart={() => setDrag(l.id)} className="cursor-grab rounded-xl bg-white p-3 shadow-card ring-1 ring-slate-200/70 active:cursor-grabbing">
                   <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary">{l.name}</Link>
-                  <p className="mt-0.5 truncate text-xs text-muted">{l.propertyTitle || l.projectName || 'No property'}</p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    {l.propertyId && <PropertyThumb url={l.propertyCover} className="h-9 w-12" />}
+                    <p className="min-w-0 truncate text-xs text-muted">{l.propertyTitle || l.projectName || 'No property'}</p>
+                  </div>
+                  {l.nextDueAt && <p className={`mt-1.5 flex items-center gap-1 text-[11px] ${toDate(l.nextDueAt) < new Date() ? 'font-semibold text-danger' : 'text-muted'}`}><AlarmClock className="h-3 w-3" /> {fmtDateTime(l.nextDueAt)}</p>}
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-[11px] text-muted">{timeAgo(l.updatedAt)}</span>
                     <select aria-label={`Stage for ${l.name}`} className="rounded-lg border border-slate-200 px-1 py-0.5 text-[11px] sm:hidden" value={l.stage} onChange={(e) => move(l.id, e.target.value)}>
@@ -157,6 +193,7 @@ export default function LeadsList() {
         )}
         <Select className="sm:w-48" value={assigned} onChange={(v) => { setParam('assigned', v); setPage(1); }} options={[{ value: '', label: 'Everyone' }, { value: 'me', label: 'Assigned to me' }, { value: 'unassigned', label: 'Unassigned' }]} aria-label="Assigned" />
       </div>
+      <FollowUpBar />
       {propertyId && <div className="mb-3 flex items-center gap-2 text-sm"><Badge tone="purple">Filtered by one property</Badge><button className="text-primary" onClick={() => setParam('propertyId', '')}>Clear</button></div>}
       {err && <div className="mb-3"><Alert>{err}</Alert></div>}
 
@@ -175,7 +212,7 @@ export default function LeadsList() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-left text-xs uppercase tracking-wider text-muted">
-                    <tr><th className="px-5 py-3">Lead</th><th className="px-3 py-3">Interested in</th><th className="px-3 py-3">Stage</th><th className="hidden px-3 py-3 md:table-cell">Assigned</th><th className="hidden px-3 py-3 md:table-cell">Updated</th><th className="px-3 py-3"><span className="sr-only">Contact</span></th></tr>
+                    <tr><th className="px-5 py-3">Lead</th><th className="px-3 py-3">Interested in</th><th className="px-3 py-3">Stage</th><th className="hidden px-3 py-3 lg:table-cell">Next follow-up</th><th className="hidden px-3 py-3 md:table-cell">Assigned</th><th className="hidden px-3 py-3 md:table-cell">Updated</th><th className="px-3 py-3"><span className="sr-only">Contact</span></th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {list.data.data.map((l) => (
@@ -184,10 +221,26 @@ export default function LeadsList() {
                           <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary" onClick={(e) => e.stopPropagation()}>{l.name}</Link>
                           <p className="text-xs text-muted">{sourceLabel(l.source)}{l.fromPartner ? ' · via partner' : ''}</p>
                         </td>
-                        <td className="max-w-[220px] px-3 py-3">
-                          <span className="flex items-center gap-1.5 truncate text-body">{l.projectName ? <HardHat className="h-3.5 w-3.5 shrink-0 text-muted" /> : <Building className="h-3.5 w-3.5 shrink-0 text-muted" />}<span className="truncate">{l.propertyTitle || l.projectName || '—'}</span></span>
+                        <td className="max-w-[300px] px-3 py-3">
+                          {l.propertyId ? (
+                            <div className="flex items-center gap-3">
+                              <PropertyThumb url={l.propertyCover} />
+                              <div className="min-w-0">
+                                <p className="truncate font-medium text-heading">{l.propertyTitle}</p>
+                                {l.propertyPlace && <p className="flex items-center gap-1 truncate text-xs text-muted"><MapPin className="h-3 w-3 shrink-0" />{l.propertyPlace}</p>}
+                                {l.propertyPrice ? <p className="text-xs font-semibold text-heading">{priceText({ price: l.propertyPrice, purpose: l.propertyPurpose })}</p> : null}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="flex items-center gap-1.5 truncate text-body">{l.projectName ? <HardHat className="h-3.5 w-3.5 shrink-0 text-muted" /> : <Building className="h-3.5 w-3.5 shrink-0 text-muted" />}<span className="truncate">{l.projectName || '—'}</span></span>
+                          )}
                         </td>
                         <td className="px-3 py-3"><Badge tone={stageTone(l.stage)}>{l.stageLabel}</Badge></td>
+                        <td className="hidden px-3 py-3 lg:table-cell">
+                          {l.nextDueAt ? (
+                            <span className={`inline-flex items-center gap-1 text-xs ${toDate(l.nextDueAt) < new Date() ? 'font-semibold text-danger' : 'text-body'}`}><AlarmClock className="h-3.5 w-3.5" />{fmtDateTime(l.nextDueAt)}</span>
+                          ) : <span className="text-xs text-muted">Not planned</span>}
+                        </td>
                         <td className="hidden px-3 py-3 text-body md:table-cell">{l.assignedName || <span className="text-warning">Unassigned</span>}</td>
                         <td className="hidden px-3 py-3 text-muted md:table-cell">{timeAgo(l.updatedAt)}</td>
                         <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
