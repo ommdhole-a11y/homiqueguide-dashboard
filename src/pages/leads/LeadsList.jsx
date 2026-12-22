@@ -60,6 +60,7 @@ const SOURCE = {
   other: 'Other',
   contact: 'Contact form',
   whatsapp_click: 'WhatsApp chat',
+  whatsapp_bot: 'WhatsApp bot',
   call_click: 'Phone number viewed',
 };
 const SCORE_TONE = { hot: 'red', warm: 'amber', cold: 'gray' };
