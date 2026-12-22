@@ -31,6 +31,11 @@ import Partners from './pages/business/Partners';
 import PartnerHome from './pages/partner/PartnerHome';
 import PartnerLeads from './pages/partner/PartnerLeads';
 import PartnerCommissions from './pages/partner/PartnerCommissions';
+import Messages from './pages/chat/Messages';
+import MyVisits from './pages/buyer/MyVisits';
+import Searches from './pages/buyer/Searches';
+import Packages from './pages/Packages';
+import ListingTools from './pages/properties/ListingTools';
 import { sectionsFor } from './lib/roles';
 
 function Splash() {
@@ -98,6 +103,12 @@ export default function App() {
             <Route path="properties" element={<Section name="properties"><PropertiesList /></Section>} />
             <Route path="properties/new" element={<Section name="properties"><PropertyWizard /></Section>} />
             <Route path="properties/:id" element={<Section name="properties"><PropertyWizard /></Section>} />
+            <Route path="properties/:id/tools" element={<Section name="properties"><ListingTools /></Section>} />
+            <Route path="messages" element={<Messages />} />
+            <Route path="messages/:id" element={<Messages />} />
+            <Route path="my-visits" element={<MyVisits />} />
+            <Route path="searches" element={<Searches />} />
+            <Route path="packages" element={<Section name="packages"><Packages /></Section>} />
             <Route path="leads" element={<Section name="leads"><LeadsList /></Section>} />
             <Route path="leads/:id" element={<LeadDetail />} />
             <Route path="visits" element={<Section name="visits"><Visits /></Section>} />

@@ -17,6 +17,7 @@ const adapter = {
   saveMedia: (id, items) => app.put(`/properties/${id}/media`, { items }),
   submit: (id) => app.post(`/properties/${id}/submit`).then((r) => r.data),
   upload: (file, use, listingId) => uploadFile(file, use, listingId),
+  describe: (id) => app.post(`/properties/${id}/describe`).then((r) => r.data),
   fileUrl,
   publicUrl,
 };

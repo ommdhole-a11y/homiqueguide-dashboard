@@ -25,13 +25,15 @@ export function sectionsFor(account) {
   const inOrg = orgs.length > 0;
   const devOrg = orgs.find((o) => o.type === 'developer');
   const agencyOrg = orgs.find((o) => o.type === 'agency');
-  const s = new Set(['overview', 'notifications']);
-  if (SEEKER_ROLES.includes(role)) ['saved', 'enquiries'].forEach((x) => s.add(x));
+  const s = new Set(['overview', 'notifications', 'messages']);
+  if (SEEKER_ROLES.includes(role)) ['saved', 'enquiries', 'myVisits', 'searches'].forEach((x) => s.add(x));
   if (LISTING_ROLES.includes(role) || (inOrg && role !== 'channel_partner' && !SEEKER_ROLES.includes(role))) {
     ['properties', 'leads', 'visits', 'followups', 'analytics'].forEach((x) => s.add(x));
   }
   if ((role === 'agency' || role === 'agent') && agencyOrg) s.add('team');
   if ((role === 'developer' || role === 'agent') && devOrg) ['team', 'projects', 'partners'].forEach((x) => s.add(x));
+  // Buyers, tenants and partners never see packages.
+  if (LISTING_ROLES.includes(role)) s.add('packages');
   if (role === 'channel_partner') ['partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
   if (['agent', 'broker', 'agency', 'developer', 'channel_partner'].includes(role)) s.add('verification');
   return s;

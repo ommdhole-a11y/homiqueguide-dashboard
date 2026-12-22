@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Users2, Search, LayoutList, Columns3, Phone, MessageCircle, Building, HardHat, AlarmClock, MapPin, CalendarClock, ChevronRight } from 'lucide-react';
-import { app, fileUrl } from '../../lib/api';
+import { Plus, Users2, Search, LayoutList, Columns3, Phone, MessageCircle, Building, HardHat, Download, AlarmClock, MapPin, CalendarClock, ChevronRight } from 'lucide-react';
+import { API_BASE, app, fileUrl } from '../../lib/api';
 import { timeAgo, telLink, waLink, fmtDateTime, toDate } from '../../lib/format';
 import { priceText } from '../../listing-form/options';
 
@@ -62,6 +62,8 @@ const SOURCE = {
   whatsapp_click: 'WhatsApp chat',
   call_click: 'Phone number viewed',
 };
+const SCORE_TONE = { hot: 'red', warm: 'amber', cold: 'gray' };
+export const ScoreBadge = ({ lead }) => (lead.score ? <Badge tone={SCORE_TONE[lead.score] || 'gray'}><span title={lead.scoreReason}>{lead.score[0].toUpperCase() + lead.score.slice(1)}</span></Badge> : null);
 export const sourceLabel = (s) => SOURCE[s] || s;
 
 function AddLead({ open, onClose, onCreated }) {
@@ -128,7 +130,7 @@ function Board({ filters, onError }) {
             <ul className="mt-1 min-h-[60px] space-y-2">
               {col.leads.map((l) => (
                 <li key={l.id} draggable onDragStart={() => setDrag(l.id)} className="cursor-grab rounded-xl bg-white p-3 shadow-card ring-1 ring-slate-200/70 active:cursor-grabbing">
-                  <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary">{l.name}</Link>
+                  <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary">{l.name}</Link> <ScoreBadge lead={l} />
                   <div className="mt-1.5 flex items-center gap-2">
                     {l.propertyId && <PropertyThumb url={l.propertyCover} className="h-9 w-12" />}
                     <p className="min-w-0 truncate text-xs text-muted">{l.propertyTitle || l.projectName || 'No property'}</p>
@@ -164,6 +166,13 @@ export default function LeadsList() {
   const [page, setPage] = useState(1);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState('');
+  const download = async () => {
+    const r = await fetch(`${API_BASE}/app/leads-export.csv`, { credentials: 'include', headers: { 'X-HQ-Client': '1' } }).catch(() => null);
+    if (!r?.ok) return setErr((await r?.json().catch(() => null))?.error || 'Could not download the file.');
+    const url = URL.createObjectURL(await r.blob());
+    Object.assign(document.createElement('a'), { href: url, download: 'leads.csv' }).click();
+    return setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
   const setParam = (k, v) => setParams((p) => { v ? p.set(k, v) : p.delete(k); return p; }, { replace: true });
   const filters = { stage: view === 'list' ? stage : '', assigned, propertyId, projectId, q: search };
   const list = useLoad(() => (view === 'list' ? app.get('/leads', { ...filters, page, limit: 25 }) : Promise.resolve(null)), [view, stage, assigned, propertyId, projectId, search, page]);
@@ -179,6 +188,7 @@ export default function LeadsList() {
               <button className={`rounded-lg px-2.5 py-1.5 ${view === 'list' ? 'bg-primary text-white' : 'text-muted'}`} onClick={() => setParam('view', '')} aria-label="List view" aria-pressed={view === 'list'}><LayoutList className="h-4 w-4" /></button>
               <button className={`rounded-lg px-2.5 py-1.5 ${view === 'board' ? 'bg-primary text-white' : 'text-muted'}`} onClick={() => setParam('view', 'board')} aria-label="Pipeline board" aria-pressed={view === 'board'}><Columns3 className="h-4 w-4" /></button>
             </div>
+            <button className="btn-outline" onClick={download}><Download className="h-4 w-4" /> CSV</button>
             <button className="btn-primary" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add lead</button>
           </>
         }
@@ -235,7 +245,7 @@ export default function LeadsList() {
                             <span className="flex items-center gap-1.5 truncate text-body">{l.projectName ? <HardHat className="h-3.5 w-3.5 shrink-0 text-muted" /> : <Building className="h-3.5 w-3.5 shrink-0 text-muted" />}<span className="truncate">{l.projectName || '—'}</span></span>
                           )}
                         </td>
-                        <td className="px-3 py-3"><Badge tone={stageTone(l.stage)}>{l.stageLabel}</Badge></td>
+                        <td className="space-x-1 px-3 py-3"><Badge tone={stageTone(l.stage)}>{l.stageLabel}</Badge><ScoreBadge lead={l} /></td>
                         <td className="hidden px-3 py-3 lg:table-cell">
                           {l.nextDueAt ? (
                             <span className={`inline-flex items-center gap-1 text-xs ${toDate(l.nextDueAt) < new Date() ? 'font-semibold text-danger' : 'text-body'}`}><AlarmClock className="h-3.5 w-3.5" />{fmtDateTime(l.nextDueAt)}</span>

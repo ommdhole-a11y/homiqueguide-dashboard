@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   LayoutDashboard, UserRound, ShieldCheck, LogOut, Menu, X, ChevronDown, ExternalLink, Building, Users2, CalendarDays,
   BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Handshake, Wallet, BadgeCheck, ListChecks,
-  Repeat, Check,
+  Repeat, Check, MessagesSquare, CalendarCheck, BellPlus, Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Logo } from '../components/ui';
@@ -15,11 +15,15 @@ const NAV = [
   { key: 'overview', to: '/', label: 'Overview', Icon: LayoutDashboard, end: true },
   { key: 'saved', to: '/saved', label: 'Saved properties', Icon: Heart },
   { key: 'enquiries', to: '/enquiries', label: 'My enquiries', Icon: MessageSquareText },
+  { key: 'myVisits', to: '/my-visits', label: 'My visits', Icon: CalendarCheck },
+  { key: 'searches', to: '/searches', label: 'Saved searches', Icon: BellPlus },
   { key: 'properties', to: '/properties', label: 'My properties', Icon: Building },
   { key: 'leads', to: '/leads', label: 'Leads', Icon: Users2 },
   { key: 'visits', to: '/visits', label: 'Site visits', Icon: CalendarDays },
   { key: 'followups', to: '/follow-ups', label: 'Follow-ups', Icon: ListChecks },
+  { key: 'messages', to: '/messages', label: 'Messages', Icon: MessagesSquare },
   { key: 'analytics', to: '/analytics', label: 'Analytics', Icon: BarChart3 },
+  { key: 'packages', to: '/packages', label: 'Packages', Icon: Sparkles },
   { key: 'team', to: '/team', label: 'Team', Icon: UsersRound },
   { key: 'projects', to: '/projects', label: 'Projects', Icon: HardHat },
   { key: 'partners', to: '/partners', label: 'Channel partners', Icon: Handshake },

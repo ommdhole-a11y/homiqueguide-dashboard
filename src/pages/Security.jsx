@@ -3,6 +3,7 @@ import { Laptop, Smartphone, LogOut, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { Alert, Field, GoogleIcon, PasswordInput, PasswordStrength, Spinner } from '../components/ui';
+import { WhatsAppCheck, DeleteData } from './AccountSafety';
 
 function describeDevice(ua = '') {
   const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
@@ -94,6 +95,8 @@ export default function Security() {
         </form>
       </section>
 
+      <WhatsAppCheck />
+
       <section className="card p-6">
         <h2 className="font-bold">Connected accounts</h2>
         <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 p-4">
@@ -148,6 +151,7 @@ export default function Security() {
           })}
         </ul>
       </section>
+      <DeleteData />
     </div>
   );
 }

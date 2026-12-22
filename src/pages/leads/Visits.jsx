@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Phone, Check, X, UserX } from 'lucide-react';
+import { CalendarDays, Video, Phone, Check, X, UserX } from 'lucide-react';
 import { app } from '../../lib/api';
 import { fmtTime, toDate, telLink } from '../../lib/format';
 import { PageHeader, Badge, Empty, Loading, Tabs, useLoad, ErrorBox, Modal, TextArea, useAction } from '../../components/kit';
@@ -63,6 +63,7 @@ export default function Visits() {
                     <Badge tone={TONE[v.status]}>{v.status.replace('_', ' ')}</Badge>
                     <div className="flex gap-1">
                       <a href={telLink(v.leadPhone)} className="rounded-lg p-2 text-primary hover:bg-primary-light" aria-label={`Call ${v.leadName}`}><Phone className="h-4 w-4" /></a>
+                      {v.videoLink && v.status === 'scheduled' && <a href={v.videoLink} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-primary hover:bg-primary-light" aria-label={`Video visit with ${v.leadName}`}><Video className="h-4 w-4" /></a>}
                       {v.status === 'scheduled' && <button className="btn-outline px-3 py-1.5 text-xs" onClick={() => setClosing(v)}>Update</button>}
                     </div>
                   </li>

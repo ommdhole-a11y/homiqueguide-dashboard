@@ -118,6 +118,10 @@ export default function Overview() {
         </div>
       )}
 
+      {s.has('properties') && (d.listings.live || 0) > 0 && (
+        <Card title="Get more people to see your listing" subtitle="Listing is free. A package adds a featured place at the top." actions={<Link to="/packages" className="btn-primary text-xs">See packages</Link>} />
+      )}
+
       <Checklist account={account} />
     </div>
   );

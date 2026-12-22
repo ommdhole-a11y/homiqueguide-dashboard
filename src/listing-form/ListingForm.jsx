@@ -10,9 +10,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, ImagePlus, FileText, Trash2, ChevronLeft, ChevronRight, Send, MapPin, ExternalLink, Info, Star,
-  LocateFixed, EyeOff, Globe,
+  LocateFixed, EyeOff, Globe, Sparkles,
 } from 'lucide-react';
 import { Alert, Badge, Button, Checkbox, Chips, Field, Loading, Select, Spinner, TextArea, TextInput, cls, useAction } from './ui';
+import { enhancePhoto } from './enhance';
 import {
   AMENITIES, AREA_UNITS, CATEGORY_LABELS, CONFIGURATIONS, PROJECT_STATUS_LABELS, PURPOSE_HINTS, PURPOSE_LABELS, STATE, TYPE_LABELS,
   inr, priceText, thumbOf,
@@ -160,12 +161,32 @@ function MediaList({ items, onChange, disabled, fileUrl }) {
   );
 }
 
+// Two ready descriptions from the saved details. The owner reads and edits.
+function AiWriter({ write, onUse }) {
+  const a = useAction();
+  const [d, setD] = useState(null);
+  return (
+    <div className="rounded-2xl bg-primary-light/50 p-4 ring-1 ring-primary/10">
+      <button type="button" className="btn-outline" disabled={a.busy} onClick={async () => { const r = await a.run(write); if (r) setD(r); }}>{a.busy ? <Spinner /> : <Sparkles className="h-4 w-4" />} Write it for me</button>
+      <p className="mt-2 text-xs text-muted">Uses only the details you filled. Read it once before you use it.</p>
+      {a.error && <p className="mt-2 text-[13px] text-danger">{a.error}</p>}
+      {d && ['english', 'hinglish'].map((k) => (
+        <div key={k} className="mt-3 rounded-xl bg-white p-3 text-sm">
+          <p className="whitespace-pre-line">{d[k]}</p>
+          <button type="button" className="mt-2 text-sm font-semibold text-primary" onClick={() => onUse(d[k])}>Use {k === 'english' ? 'English' : 'Hinglish'}</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Uploads one file at a time (keeps the single-core server responsive) and
 // reports progress. Every photo is converted to WebP on the server.
-function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max = Infinity }) {
+function Uploader({ enhance = false, label, accept, use, upload, onUploaded, disabled, hint, max = Infinity }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(0);
   const [errs, setErrs] = useState([]);
+  const [improve, setImprove] = useState(true);
   const pick = async (files) => {
     setErrs([]);
     const list = [...files].slice(0, max);
@@ -175,7 +196,7 @@ function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max 
     const failed = skipped > 0 ? [`${skipped} file(s) skipped: the limit is ${MAX_PHOTOS} photos.`] : [];
     for (const f of list) {
       try {
-        done.push(await upload(f, use));
+        done.push(await upload(enhance && improve ? await enhancePhoto(f) : f, use));
       } catch (e) {
         failed.push(`${f.name}: ${e.message}`);
       }
@@ -197,6 +218,7 @@ function Uploader({ label, accept, use, upload, onUploaded, disabled, hint, max 
         {hint && <span className="text-xs text-muted">{hint}</span>}
         <input ref={ref} type="file" accept={accept} multiple className="sr-only" onChange={(e) => pick(e.target.files)} disabled={disabled || busy > 0} />
       </label>
+      {enhance && <label className="mt-2 flex items-center gap-2 text-[13px] text-body"><input type="checkbox" className="h-4 w-4 accent-[#6633EC]" checked={improve} onChange={(e) => setImprove(e.target.checked)} /> Fix dark photos and make files smaller. Only the light changes.</label>}
       {errs.map((e) => <p key={e} className="mt-2 text-[13px] text-danger">{e}</p>)}
     </div>
   );
@@ -520,6 +542,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                 <p className="mb-3 text-[13px] text-muted">Add at least one. Listings with 5 or more bright photos of every room get far more enquiries. The first photo is the cover.</p>
                 {images.length > 0 && <div className="mb-3"><MediaList items={images} fileUrl={adapter.fileUrl} onChange={(list, local) => replaceKind('image', list, local)} disabled={readOnly} /></div>}
                 <Uploader
+                  enhance
                   label="Add photos"
                   hint="JPG, PNG or WebP up to 15 MB each. Never cropped, saved as WebP automatically."
                   accept="image/jpeg,image/png,image/webp,image/avif"
@@ -544,6 +567,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
               <Field id="desc" label="Description" error={err('description')} hint={`${v.description.length} / 5000. Leave empty and we write a short one from your details. ${isProject ? 'Describe the towers, clubhouse, location advantages, bank approvals and payment plans.' : 'Describe the layout, light, nearby schools, transport and what makes it special.'}`}>
                 <TextArea id="desc" value={v.description} onChange={(e) => set('description')(e.target.value)} className="min-h-[120px]" maxLength={5000} />
               </Field>
+              {adapter.describe && !isNew && !readOnly && <AiWriter write={async () => { if (listing?.state === 'draft') await adapter.update(id, toPayload(v)); return adapter.describe(id); }} onUse={set('description')} />}
               <Field label={isProject ? 'Project amenities' : 'Amenities'}>
                 <Chips multiple options={AMENITIES} value={v.amenities} onChange={set('amenities')} />
               </Field>

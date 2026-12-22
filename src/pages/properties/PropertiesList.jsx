@@ -1,7 +1,7 @@
 import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone } from 'lucide-react';
+import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { app, fileUrl, SITE_URL } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
@@ -42,6 +42,7 @@ function Actions({ p, onDone, onError }) {
           <button className="fixed inset-0 z-20 cursor-default" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} />
           <div role="menu" className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lift">
             <button role="menuitem" className="menu-item" onClick={() => navigate(`/properties/${p.id}`)}><Pencil className="h-4 w-4" /> Edit</button>
+            <button role="menuitem" className="menu-item" onClick={() => navigate(`/properties/${p.id}/tools`)}><ShieldCheck className="h-4 w-4" /> Trust, tips, visits</button>
             {p.state === 'live' && <a role="menuitem" className="menu-item" href={publicUrl(p)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> View on website</a>}
             {p.state === 'live' && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/pause`))}><Pause className="h-4 w-4" /> Pause</button>}
             {p.state === 'paused' && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/resume`))}><Play className="h-4 w-4" /> Resume</button>}
@@ -119,6 +120,8 @@ export default function PropertiesList() {
                       <span>Updated {timeAgo(p.updatedAt)}</span>
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
+                      {p.canEdit && <Link to={`/properties/${p.id}/tools`} className="rounded-full ring-1 ring-transparent hover:ring-primary/40"><Stat Icon={ShieldCheck} n={p.trustScore} label="trust" tone="text-primary" /></Link>}
+                      {p.featured && <Badge tone="purple">Featured</Badge>}
                       <Stat Icon={Eye} n={p.stats?.views ?? p.views} label="views" tone="text-primary" />
                       <Stat Icon={Heart} n={p.stats?.saves} label="saves" tone="text-rose-500" />
                       <Stat Icon={Share2} n={p.stats?.shares} label="shares" tone="text-sky-600" />
