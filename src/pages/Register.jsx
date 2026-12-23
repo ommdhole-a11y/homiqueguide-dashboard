@@ -18,6 +18,7 @@ import {
   PasswordStrength,
   Spinner,
   TextInput,
+  WhatsAppConsent,
   passwordScore,
   useCountdown,
 } from '../components/ui';
@@ -29,6 +30,7 @@ const EMPTY = {
   password: '',
   confirmPassword: '',
   acceptTerms: false,
+  whatsappUpdates: false,
   company: { name: '', reraNumber: '', gstNumber: '', website: '', city: '' },
 };
 
@@ -340,6 +342,7 @@ export default function Register() {
           </Checkbox>
           {errors.acceptTerms && <p className="mt-1.5 text-[13px] text-danger">{errors.acceptTerms}</p>}
         </div>
+        <WhatsAppConsent checked={form.whatsappUpdates} onChange={(v) => setForm((f) => ({ ...f, whatsappUpdates: v }))} />
 
         <button type="submit" className="btn-primary w-full" disabled={busy}>
           {busy && <Spinner />} {checks[0] === 'email' ? 'Continue to confirm email' : checks[0] === 'phone' ? 'Continue to verify mobile' : 'Create account'}

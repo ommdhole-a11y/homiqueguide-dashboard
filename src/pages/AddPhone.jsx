@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Phone, ShieldCheck, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
-import { Alert, Field, Logo, Spinner, TextInput } from '../components/ui';
+import { Alert, Field, Logo, Spinner, TextInput, WhatsAppConsent } from '../components/ui';
 import { siteReturn, takeNext } from '../lib/returnTo';
 
 // Indian 10-digit mobile (optionally 0 / 91 / +91 in front), or an international number with +.
@@ -21,6 +21,7 @@ export default function AddPhone({ next = '' }) {
   const { account, setAccount, logout } = useAuth();
   const navigate = useNavigate();
   const [phone, setPhone] = useState('');
+  const [updates, setUpdates] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +32,7 @@ export default function AddPhone({ next = '' }) {
     setBusy(true);
     setError('');
     try {
-      const updated = await api.setPhone(phone);
+      const updated = await api.setPhone(phone, updates);
       const target = next || takeNext();
       const site = siteReturn(target);
       if (site) {
@@ -80,6 +81,8 @@ export default function AddPhone({ next = '' }) {
             </div>
           </Field>
         </div>
+
+        <div className="mt-4"><WhatsAppConsent checked={updates} onChange={setUpdates} /></div>
 
         <button type="submit" className="btn-primary mt-5 w-full" disabled={busy || !phone.trim()}>
           {busy && <Spinner />} Save and continue

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, CheckCheck, Settings2 } from 'lucide-react';
+import { BellRing, CheckCheck, MessageCircle, Settings2 } from 'lucide-react';
 import { app } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { timeAgo } from '../lib/format';
 import { PageHeader, Empty, Loading, useLoad, ErrorBox, Modal, useAction } from '../components/kit';
 import { Alert, Checkbox, Spinner } from '../components/ui';
@@ -27,6 +28,24 @@ function Preferences({ open, onClose }) {
   );
 }
 
+function WhatsAppSwitch() {
+  const { account, setAccount } = useAuth();
+  const a = useAction();
+  const on = Boolean(account.whatsappUpdates);
+  const change = () => a.run(() => app.put('/whatsapp-updates', { on: !on }).then((r) => setAccount(r.data)));
+  return (
+    <div className="card mb-4 flex flex-wrap items-center gap-4 p-4 sm:p-5">
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${on ? 'bg-emerald-500 text-white' : 'bg-emerald-50 text-emerald-600'}`}><MessageCircle className="h-5 w-5" /></span>
+      <div className="min-w-[200px] flex-1">
+        <p className="font-semibold text-heading">WhatsApp updates are {on ? 'on' : 'off'}</p>
+        <p className="text-[13px] text-muted">{on ? 'HomiqueGuide sends help with your listing, homes near the ones you viewed, and 2 to 3 tips or offers a week.' : 'Turn on to let HomiqueGuide send listing help, homes near the ones you viewed, and 2 to 3 tips or offers a week.'}</p>
+        {a.error && <p className="mt-1 text-[13px] text-danger">{a.error}</p>}
+      </div>
+      <button className={on ? 'btn-outline' : 'btn-primary'} disabled={a.busy} onClick={change}>{a.busy && <Spinner />} {on ? 'Turn off' : 'Turn on'}</button>
+    </div>
+  );
+}
+
 export default function Notifications() {
   const { data, error, loading, reload } = useLoad(() => app.get('/notifications'), []);
   const [prefs, setPrefs] = useState(false);
@@ -44,6 +63,7 @@ export default function Notifications() {
           {data?.unread > 0 && <button className="btn-outline" onClick={markAll}><CheckCheck className="h-4 w-4" /> Mark all read</button>}
         </>}
       />
+      <WhatsAppSwitch />
       {loading && !data ? <Loading /> : error ? <ErrorBox error={error} onRetry={reload} /> : !data.data.length ? (
         <div className="card"><Empty Icon={BellRing} title="You're all caught up">New enquiries, review results and reminders appear here.</Empty></div>
       ) : (

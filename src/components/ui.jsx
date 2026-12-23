@@ -178,6 +178,17 @@ export function Checkbox({ id, checked, onChange, children, error }) {
   );
 }
 
+// Meta needs the person's own yes, with our name in it, so it is never ticked for them.
+export function WhatsAppConsent({ checked, onChange }) {
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+      <Checkbox id="wa-updates" checked={checked} onChange={onChange}>
+        <strong className="text-heading">Get HomiqueGuide updates on WhatsApp.</strong> Help with your listing, homes near the ones you viewed, and 2 to 3 tips or offers a week. Reply STOP any time.
+      </Checkbox>
+    </div>
+  );
+}
+
 export function GoogleIcon() {
   return (
     <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">

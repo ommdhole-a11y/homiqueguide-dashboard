@@ -17,6 +17,8 @@ export default function Packages() {
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   const upi = data.upi && plan ? `upi://pay?${new URLSearchParams({ pa: data.upi.id, pn: data.upi.name, am: String(plan.price), cu: 'INR', tn: plan.name })}` : '';
+  // Lets us offer help on WhatsApp when it is not finished (only if they turned updates on).
+  const opened = (p) => app.post(`/packages/${p.code}/open`).catch(() => {});
   const pay = async () => {
     if (await a.run(() => app.post(`/packages/${plan.code}/pay`, { utr }))) { setPlan(null); setUtr(''); reload(); }
   };
@@ -44,7 +46,7 @@ export default function Packages() {
             <p className="mt-3 text-2xl font-extrabold text-heading">{p.price == null ? 'Contact us' : p.price === 0 ? 'Free' : rupees(p.price)}{p.price > 0 && <span className="text-sm font-medium text-muted"> / {p.durationDays} days</span>}</p>
             <ul className="mt-4 flex-1 space-y-2 text-sm">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" /> {f}</li>)}</ul>
             {p.refundPolicy && <p className="mt-3 text-xs text-muted">Refund: {p.refundPolicy}</p>}
-            {p.price == null ? <a href={`${SITE_URL}/contact-us`} className="btn-outline mt-5">Contact us</a> : p.price > 0 ? <button className="btn-primary mt-5" onClick={() => { a.setError(''); setPlan(p); }}>Choose</button> : null}
+            {p.price == null ? <a href={`${SITE_URL}/contact-us`} onClick={() => opened(p)} className="btn-outline mt-5">Contact us</a> : p.price > 0 ? <button className="btn-primary mt-5" onClick={() => { a.setError(''); setPlan(p); opened(p); }}>Choose</button> : null}
           </section>
         ))}
       </div>
