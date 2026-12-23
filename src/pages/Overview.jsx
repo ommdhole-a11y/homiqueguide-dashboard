@@ -17,7 +17,6 @@ function Checklist({ account }) {
     { done: account.phoneVerified, label: 'Mobile number verified', hint: 'Log in once with Mobile OTP to verify it.' },
     { done: Boolean(p.city), label: 'City added to profile', to: '/settings/profile' },
     { done: account.hasPassword, label: 'Password set', to: '/settings/security' },
-    { done: Boolean(account.whatsappUpdates), label: 'WhatsApp updates turned on', hint: 'Listing help and homes near the ones you viewed.', to: '/notifications' },
     ...(['agent', 'broker', 'agency', 'developer', 'channel_partner'].includes(account.activeRole)
       ? [{ done: account.verified || account.organizations.some((o) => o.verified), label: 'RERA verification', to: '/settings/verification' }]
       : []),
