@@ -3,7 +3,7 @@ import { CheckCircle2, Circle, ArrowRight, Building, Users2, CalendarDays, ListC
 import { useAuth } from '../context/AuthContext';
 import { app, SITE_URL } from '../lib/api';
 import { inr } from '../lib/format';
-import { roleLabel, sectionsFor } from '../lib/roles';
+import { mainRole, roleLabel, sectionsFor } from '../lib/roles';
 import { Card, Stat, Loading, ErrorBox, useLoad, BarChart, HBars } from '../components/kit';
 
 const greeting = () => {
@@ -15,9 +15,10 @@ function Checklist({ account }) {
   const p = account.profile;
   const items = [
     { done: account.phoneVerified, label: 'Mobile number verified', hint: 'Log in once with Mobile OTP to verify it.' },
+    { done: Boolean(p.avatarUrl), label: 'Profile photo or logo added', to: '/settings/profile' },
     { done: Boolean(p.city), label: 'City added to profile', to: '/settings/profile' },
     { done: account.hasPassword, label: 'Password set', to: '/settings/security' },
-    ...(['agent', 'broker', 'agency', 'developer', 'channel_partner'].includes(account.activeRole)
+    ...(['agent', 'broker', 'agency', 'developer', 'channel_partner'].some((r) => account.roles.includes(r))
       ? [{ done: account.verified || account.organizations.some((o) => o.verified), label: 'RERA verification', to: '/settings/verification' }]
       : []),
   ];
@@ -45,7 +46,7 @@ export default function Overview() {
   const { account } = useAuth();
   const [params] = useSearchParams();
   const s = sectionsFor(account);
-  const { data, error, loading, reload } = useLoad(() => app.get('/analytics/overview', { days: 30 }).then((r) => r.data), [account.activeRole]);
+  const { data, error, loading, reload } = useLoad(() => app.get('/analytics/overview', { days: 30 }).then((r) => r.data), [account.id]);
 
   const hero = (
     <section className="relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep via-[#2E1FA6] to-brand-purple p-6 text-white sm:p-8">
@@ -54,7 +55,7 @@ export default function Overview() {
       <h1 className="mt-1 text-2xl font-extrabold tracking-tight !text-white sm:text-3xl">
         {params.get('welcome') ? 'Welcome to HomiqueGuide, ' : ''}{account.name.split(' ')[0]} 👋
       </h1>
-      <p className="mt-2 max-w-xl text-sm text-white/80">Working as {roleLabel(account.activeRole)}{account.organizations.length ? ` · ${account.organizations.map((o) => o.name).join(', ')}` : ''}</p>
+      <p className="mt-2 max-w-xl text-sm text-white/80">{roleLabel(mainRole(account))}{account.organizations.length ? ` · ${account.organizations.map((o) => o.name).join(', ')}` : ''}</p>
       <div className="mt-5 flex flex-wrap gap-2">
         {s.has('properties') && <Link to="/properties/new" className="btn bg-white text-primary-deep hover:bg-white/90"><Plus className="h-4 w-4" /> Post a property</Link>}
         {s.has('properties') && <a href={`${SITE_URL}/list-property-with-ai`} className="btn bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25"><Mic className="h-4 w-4" /> List by voice <span className="rounded bg-emerald-400 px-1.5 text-[10px] font-bold uppercase text-emerald-950">New</span></a>}
@@ -83,7 +84,7 @@ export default function Overview() {
         </div>
       )}
 
-      {s.has('properties') && (
+      {s.has('leads') && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Link to="/properties?state=live"><Stat label="Live listings" value={d.listings.live || 0} hint={`${d.listings.in_review || 0} in review · ${d.listings.drafts || 0} drafts`} Icon={Building} /></Link>
@@ -118,7 +119,7 @@ export default function Overview() {
         </div>
       )}
 
-      {s.has('properties') && (d.listings.live || 0) > 0 && (
+      {s.has('packages') && (d.listings.live || 0) > 0 && (
         <Card title="Get more people to see your listing" subtitle="Listing is free. A package adds a featured place at the top." actions={<Link to="/packages" className="btn-primary text-xs">See packages</Link>} />
       )}
 

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { BadgeCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
-import { roleLabel } from '../lib/roles';
+import { api, app } from '../lib/api';
+import { PhotoPicker } from '../components/Avatar';
+import { mainRole, roleLabel } from '../lib/roles';
 import { Alert, Field, Spinner, TextInput } from '../components/ui';
 import RolesCard from './RolesCard';
+import { STATES } from '../listing-form/options';
 import { phoneProblem } from './AddPhone';
 
 function Verified({ ok }) {
@@ -16,7 +18,11 @@ function Verified({ ok }) {
 }
 
 export default function Profile() {
-  const { account, setAccount } = useAuth();
+  const { account, setAccount, refresh } = useAuth();
+  const company = account.organizations.find((o) => ['owner', 'admin'].includes(o.role));
+  // The server keeps every other profile field: send them back unchanged.
+  const savePhoto = async (avatarUrl) => { setAccount(await api.updateMe({ profile: { ...account.profile, avatarUrl } })); setForm((f) => ({ ...f, avatarUrl })); };
+  const saveLogo = async (logoUrl) => { await app.patch(`/organizations/${company.id}`, { logoUrl }); await refresh(); };
   const [form, setForm] = useState({ name: account.name, phone: account.phone || '', ...account.profile });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ tone: '', text: '' });
@@ -51,10 +57,13 @@ export default function Profile() {
 
   return (
     <div className="animate-fadeUp">
-      <h1 className="text-2xl font-extrabold tracking-tight">Profile</h1>
-      <p className="mt-1 text-sm text-muted">This information appears on your listings and enquiries.</p>
+      <h1 className="text-2xl font-extrabold tracking-tight">My profile</h1>
+      <p className="mt-1 text-sm text-muted">Your photo, name and company appear on your listings.</p>
 
-      <div className="mt-6"><RolesCard /></div>
+      <section className={`card mt-6 grid gap-6 p-6 ${company ? 'md:grid-cols-2' : ''}`}>
+        <PhotoPicker name={account.name} url={account.profile.avatarUrl} label={['agent', 'broker'].includes(mainRole(account)) ? 'Your photo or logo' : 'Profile photo'} hint="JPG, PNG or WebP. A clear face or logo brings more calls." onSave={savePhoto} />
+        {company && <PhotoPicker square name={company.name} url={company.logoUrl} label={`${company.name} logo`} hint="Shown on every listing posted by your company." onSave={saveLogo} />}
+      </section>
 
       <form onSubmit={save} className="mt-6 space-y-6" noValidate>
         <section className="card p-6">
@@ -74,6 +83,9 @@ export default function Profile() {
             </Field>
             <Field label="City" id="city">
               <TextInput id="city" value={form.city} onChange={set('city')} placeholder="e.g. Pune" autoComplete="address-level2" />
+            </Field>
+            <Field label="State" id="state">
+              <select id="state" className="input" value={form.state || ''} onChange={set('state')}><option value="">Choose…</option>{STATES.map((x) => <option key={x}>{x}</option>)}</select>
             </Field>
             <Field label="Address" id="address" hint="Never shown publicly.">
               <TextInput id="address" value={form.address} onChange={set('address')} autoComplete="street-address" />
@@ -111,6 +123,8 @@ export default function Profile() {
           <button type="submit" className="btn-primary" disabled={busy}>{busy && <Spinner />} Save changes</button>
         </div>
       </form>
+
+      <div className="mt-6"><RolesCard /></div>
     </div>
   );
 }

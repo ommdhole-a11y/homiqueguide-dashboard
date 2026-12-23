@@ -5,17 +5,19 @@
 //   upload(file, use, listingId) -> { url, kind }   use: 'listing' | 'document'
 //     (listingId lets the server name photos after the listing, for SEO)
 //   fileUrl(url), publicUrl(listing)
+//   places(path) -> city, area and approval lookups (/public/india/places/…)
 //   owner mode: submit(id)        admin mode: publish(id), unpublish(id)
 
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, ImagePlus, FileText, Trash2, ChevronLeft, ChevronRight, Send, MapPin, ExternalLink, Info, Star,
-  LocateFixed, EyeOff, Globe, Sparkles,
+  LocateFixed, EyeOff, Globe, Sparkles, Building2, House, Castle, Layers, Rows3, Crown, BedSingle, LandPlot, Store, BriefcaseBusiness, ShoppingBag, Warehouse, Laptop, Wheat, Factory, ShieldCheck,
 } from 'lucide-react';
 import { Alert, Badge, Button, Checkbox, Chips, Field, Loading, Select, Spinner, TextArea, TextInput, cls, useAction } from './ui';
+import { HelpPanel, Suggest } from './place';
 import { enhancePhoto } from './enhance';
 import {
-  AMENITIES, AREA_UNITS, CATEGORY_LABELS, CONFIGURATIONS, PROJECT_STATUS_LABELS, PURPOSE_HINTS, PURPOSE_LABELS, STATE, TYPE_LABELS,
+  AMENITIES, AREA_UNITS, CONFIGURATIONS, KINDS, PROJECT_STATUS_LABELS, PURPOSE_HINTS, PURPOSE_LABELS, STATE, STATES, TYPE_LABELS,
   inr, priceText, thumbOf,
 } from './options';
 
@@ -24,9 +26,9 @@ import {
 export const STEPS = ['Basics', 'Details & price', 'Photos', 'More (optional)', 'Review'];
 const REVIEW = 4;
 // Where each field lives, so a save error opens the step that shows it.
-const BASICS = ['purpose', 'transactionType', 'category', 'type', 'city', 'locality', 'builderName', 'organizationId'];
+const BASICS = ['purpose', 'transactionType', 'category', 'type', 'city', 'stateName', 'locality', 'pincode', 'builderName', 'organizationId'];
 const MORE = ['description', 'amenities', 'ownership', 'otherRooms', 'superArea', 'balconies', 'propertyAge', 'facing', 'totalUnits', 'totalTowers', 'projectArea',
-  'address', 'pincode', 'latitude', 'longitude', 'contactName', 'contactPhone', 'whatsappPhone', 'videoUrl'];
+  'address', 'latitude', 'longitude', 'contactName', 'contactPhone', 'whatsappPhone', 'videoUrl'];
 function stepOfField(k, { isProject, isRent }) {
   if (BASICS.includes(k)) return 0;
   if (k === 'title') return isProject ? 0 : 3;
@@ -35,7 +37,9 @@ function stepOfField(k, { isProject, isRent }) {
   return MORE.includes(k) ? 3 : 1;
 }
 const BHK_CHOICES = [{ value: '0', label: '1 RK' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }, { value: '5', label: '5+' }];
-const TENANT_CHOICES = [{ value: 'any', label: 'Anyone' }, { value: 'family', label: 'Family' }, { value: 'bachelors', label: 'Bachelors' }, { value: 'company', label: 'Company' }];
+const TENANT_CHOICES = [{ value: 'any', label: 'Anyone' }, { value: 'family', label: 'Only family' }, { value: 'boys', label: 'Only boys' }, { value: 'girls', label: 'Only girls' }, { value: 'bachelors', label: 'Bachelors (boys or girls)' }, { value: 'couples', label: 'Couples' }, { value: 'students', label: 'Students' }, { value: 'professionals', label: 'Working professionals' }, { value: 'company', label: 'Company lease' }];
+const LEASE_CHOICES = [{ value: 'any', label: 'Anyone' }, { value: 'company', label: 'Company' }];
+const KIND_ICON = { Apartment: Building2, 'Independent House': House, Villa: Castle, 'Builder Floor': Layers, 'Row House': Rows3, Penthouse: Crown, Studio: BedSingle, 'Residential Plot': LandPlot, Shop: Store, Office: BriefcaseBusiness, Showroom: ShoppingBag, Warehouse, 'Co-working': Laptop, 'Agricultural Land': Wheat, 'Commercial Plot': LandPlot, 'Industrial Plot': Factory };
 const MAX_PHOTOS = 30;
 // Indian buyers ask this first: a fresh booking from the builder, or resale.
 const TRANSACTION_CHOICES = [
@@ -50,7 +54,7 @@ const OTHER_ROOMS = ['Pooja room', 'Study room', 'Servant room', 'Store room'];
 
 const EMPTY = {
   purpose: 'sale', category: 'residential', type: 'Apartment', title: '', organizationId: '', builderName: '',
-  city: '', locality: '', address: '', pincode: '', latitude: '', longitude: '',
+  city: '', stateName: '', approvals: [], locality: '', address: '', pincode: '', latitude: '', longitude: '',
   bhk: '', bathrooms: '', balconies: '', furnishing: '', floorNo: '', totalFloors: '', facing: '',
   carpetArea: '', areaMax: '', superArea: '', plotArea: '', areaUnit: 'sqft', possession: '', propertyAge: '',
   projectStatus: '', possessionDate: '', reraNumber: '', configurations: [], totalUnits: '', totalTowers: '', projectArea: '',
@@ -224,6 +228,27 @@ function Uploader({ enhance = false, label, accept, use, upload, onUploaded, dis
   );
 }
 
+// Which bodies approved the layout or building. Only those that exist in the
+// chosen city are offered. Buyers see them as badges on the listing.
+function Approvals({ data, v, set, err, hideRera }) {
+  if (!data) return null;
+  return (
+    <div className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+      <div>
+        <p className="flex items-center gap-2 font-semibold text-heading"><ShieldCheck className="h-5 w-5 text-success" /> Approvals{data.city ? ` in ${data.city}` : ''}</p>
+        <p className="mt-0.5 text-[13px] text-muted">Pick only what you have papers for. Each one shows as a badge on your listing.</p>
+      </div>
+      <Chips multiple options={data.options.map((o) => o.id)} labels={Object.fromEntries(data.options.map((o) => [o.id, o.id === 'na' ? 'NA order' : o.id === 'bank' ? 'Bank loan available' : `${o.short} approved`]))} value={v.approvals} onChange={set('approvals')} />
+      {v.approvals.length > 0 && <p className="text-[13px] text-body">{v.approvals.map((a) => data.options.find((o) => o.id === a)?.name).filter(Boolean).join(' · ')}</p>}
+      {!hideRera && (
+        <Field id="rera" label={`${data.rera} number (optional)`} error={err('reraNumber')} hint="For a flat or plot in a registered project.">
+          <TextInput id="rera" value={v.reraNumber} maxLength={60} onChange={(e) => set('reraNumber')(e.target.value.toUpperCase())} />
+        </Field>
+      )}
+    </div>
+  );
+}
+
 export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep, setStep, onCreated, companies = [], defaultOrgId = '', defaultContact = null, onFinished }) {
   const isAdmin = mode === 'admin';
   const isNew = !id;
@@ -273,6 +298,23 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
     const allowed = CONFIGURATIONS[v.category] || [];
     if (v.configurations.some((c) => !allowed.includes(c))) setV((s) => ({ ...s, configurations: s.configurations.filter((c) => allowed.includes(c)) }));
   }, [v.category, v.configurations]);
+
+  // Approving bodies depend on the city: NMRDA in Nagpur, PMRDA in Pune…
+  const [approvals, setApprovals] = useState(null);
+  useEffect(() => {
+    if (!adapter.places || !v.city) { setApprovals(null); return undefined; }
+    let alive = true;
+    const t = setTimeout(() => adapter.places(`approvals?city=${encodeURIComponent(v.city)}&state=${encodeURIComponent(v.stateName || '')}`).then((r) => {
+      if (!alive) return;
+      setApprovals(r);
+      // Another city: drop approvals that do not exist there.
+      const ids = r.options.map((o) => o.id);
+      setV((s) => ({ ...s, stateName: s.stateName || r.state, approvals: s.approvals.filter((a) => ids.includes(a)) }));
+    }).catch(() => {}), 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [adapter, v.city, v.stateName]);
+  const loadCities = adapter.places && ((q) => adapter.places(`cities?limit=8&q=${encodeURIComponent(q)}`).then((r) => r.map((c) => ({ key: c.slug, title: c.name, note: c.state, state: c.state }))));
+  const loadAreas = adapter.places && ((q) => (q ? adapter.places(`areas?city=${encodeURIComponent(v.city)}&state=${encodeURIComponent(v.stateName || '')}&q=${encodeURIComponent(q)}`).then((r) => r.map((a) => ({ key: a.name + a.pincode, title: a.name, note: a.pincode, pincode: a.pincode }))) : Promise.resolve([])));
 
   const err = (k) => save.fields[k];
 
@@ -342,6 +384,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
   // Company listings show the company name; personal ones the account name (as the server does).
   const defaultName = (v.organizationId && companies.find((c) => c.id === v.organizationId)?.name) || defaultContact?.name || '';
   const isProject = v.purpose === 'project';
+  const tenants = v.category === 'commercial' ? LEASE_CHOICES : TENANT_CHOICES;
   const st = listing ? STATE[listing.state] : null;
   const unitLabel = AREA_UNITS.find((u) => u.value === v.areaUnit)?.label || v.areaUnit;
   const titleHint = isProject
@@ -368,6 +411,9 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
         {notice && <Alert tone="success">{notice}</Alert>}
       </div>
 
+      <div className={isAdmin ? '' : 'grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]'}>
+      {!isAdmin && <div className="order-last lg:order-first"><HelpPanel step={step} /></div>}
+      <div className="min-w-0">
       <Stepper step={step} setStep={setStep} canJump={!isNew} />
 
       <section className={`${cls.card} p-5`}>
@@ -408,8 +454,20 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                   </div>
                 </Field>
               )}
-              <Field label="Property category"><Chips options={meta.categories} value={v.category} onChange={set('category')} labels={CATEGORY_LABELS} /></Field>
-              <Field label="Property type"><Chips options={types} value={v.type} onChange={set('type')} labels={TYPE_LABELS} /></Field>
+              <Field label="Property type">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+                  {KINDS.filter(([c, t]) => !meta.types || meta.types[c]?.includes(t)).map(([c, t, label]) => {
+                    const Icon = KIND_ICON[t] || Building2;
+                    const on = v.type === t && v.category === c;
+                    return (
+                      <button type="button" key={t} aria-pressed={on} onClick={() => setV((s) => ({ ...s, category: c, type: t }))}
+                        className={`flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-[13px] font-semibold leading-tight transition ${on ? 'bg-primary-light text-primary ring-2 ring-primary' : 'bg-white text-body ring-1 ring-slate-200 hover:ring-primary/40'}`}>
+                        <Icon className="h-6 w-6" /> {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
               {isProject && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field id="title" label="Project name" error={err('title')} hint="Example: Skyline Heights">
@@ -423,8 +481,16 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                 </div>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="city" label="City" error={err('city')}><TextInput id="city" value={v.city} onChange={(e) => set('city')(e.target.value)} error={err('city')} placeholder="e.g. Pune" /></Field>
-                <Field id="locality" label="Locality / area" error={err('locality')}><TextInput id="locality" value={v.locality} onChange={(e) => set('locality')(e.target.value)} error={err('locality')} placeholder="e.g. Baner" /></Field>
+                <Field id="city" label="City" error={err('city')} hint="Type a few letters and choose from the list.">
+                  <Suggest id="city" value={v.city} load={loadCities} error={err('city')} placeholder="e.g. Nagpur" onChange={(x) => setV((s) => ({ ...s, city: x, stateName: '' }))} onPick={(o) => setV((s) => ({ ...s, city: o.title, stateName: o.state }))} />
+                </Field>
+                <Field id="stateName" label="State" error={err('stateName')}>
+                  <Select id="stateName" value={v.stateName} onChange={set('stateName')} options={[{ value: '', label: 'Choose…' }, ...STATES]} />
+                </Field>
+                <Field id="locality" label="Locality / area" error={err('locality')} hint="Or type your PIN code here.">
+                  <Suggest id="locality" value={v.locality} load={loadAreas} error={err('locality')} placeholder="e.g. Dattawadi or 440023" onChange={set('locality')} onPick={(o) => setV((s) => ({ ...s, locality: o.title, pincode: o.pincode || s.pincode }))} />
+                </Field>
+                <Field id="pincode" label="PIN code" error={err('pincode')}><TextInput id="pincode" value={v.pincode} onChange={(e) => set('pincode')(e.target.value)} error={err('pincode')} inputMode="numeric" maxLength={6} placeholder="6 digits" /></Field>
               </div>
               {!isAdmin && isNew && companies.length > 0 && (
                 <Field id="org" label="List under" hint="Company listings and their leads are shared with your company managers.">
@@ -436,6 +502,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
 
           {step === 1 && isProject && (
             <>
+              <Approvals data={approvals} v={v} set={set} err={err} hideRera />
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field id="pstatus" label="Project status" error={err('projectStatus')}>
                   <Select id="pstatus" value={v.projectStatus} onChange={set('projectStatus')} options={[{ value: '', label: 'Choose…' }, ...Object.entries(PROJECT_STATUS_LABELS).map(([value, label]) => ({ value, label }))]} />
@@ -443,7 +510,7 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                 <Field id="pdate" label="Possession (month)" error={err('possessionDate')} hint={v.projectStatus === 'ready' ? 'Optional for ready projects' : 'Expected handover'}>
                   <TextInput id="pdate" type="month" value={v.possessionDate} onChange={(e) => set('possessionDate')(e.target.value)} error={err('possessionDate')} min="2000-01" max="2099-12" />
                 </Field>
-                <Field id="rera" label="RERA number" error={err('reraNumber')} hint="Needed for most new projects.">
+                <Field id="rera" label={`${approvals?.rera || 'RERA'} number`} error={err('reraNumber')} hint="Needed for most new projects.">
                   <TextInput id="rera" value={v.reraNumber} maxLength={60} onChange={(e) => set('reraNumber')(e.target.value.toUpperCase())} />
                 </Field>
               </div>
@@ -519,14 +586,16 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                 </div>
               )}
 
+              {!isRent && <Approvals data={approvals} v={v} set={set} err={err} />}
+
               {isRent && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-5">
                   <Field id="avail" label="Available from" error={err('availableFrom')} hint="Leave empty if it is available now.">
                     <TextInput id="avail" type="date" value={v.availableFrom} onChange={(e) => set('availableFrom')(e.target.value)} error={err('availableFrom')} min="2020-01-01" max="2099-12-31" />
                   </Field>
                   {v.category !== 'land' && (
-                    <Field label={v.category === 'commercial' ? 'Lease to' : 'Preferred tenants'}>
-                      <Chips options={TENANT_CHOICES.map((t) => t.value)} labels={Object.fromEntries(TENANT_CHOICES.map((t) => [t.value, t.label]))} value={v.preferredTenants} onChange={set('preferredTenants')} />
+                    <Field label={v.category === 'commercial' ? 'Lease to' : 'Who can rent it?'} hint="Shown clearly on your listing, so only the right people call.">
+                      <Chips options={tenants.map((t) => t.value)} labels={Object.fromEntries(tenants.map((t) => [t.value, t.label]))} value={v.preferredTenants} onChange={set('preferredTenants')} />
                     </Field>
                   )}
                 </div>
@@ -612,11 +681,11 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
 
               <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
                 <p className="font-semibold text-heading">Exact location</p>
+                <p className="-mt-3 text-[13px] text-muted">Standing at the property? Use your location and the map pin is exact. Otherwise we show the area only.</p>
                 <Field id="address" label={isProject ? 'Site address' : 'Full address'} hint="Not shown on the website. Used for site visits and verification.">
                   <TextArea id="address" value={v.address} onChange={(e) => set('address')(e.target.value)} className="min-h-[72px]" maxLength={300} />
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field id="pincode" label="PIN code" error={err('pincode')}><TextInput id="pincode" value={v.pincode} onChange={(e) => set('pincode')(e.target.value)} error={err('pincode')} inputMode="numeric" maxLength={6} /></Field>
+                <div className="grid gap-4 sm:grid-cols-2">
                   <NumberInput id="lat" label="Latitude" value={v.latitude} onChange={set('latitude')} error={err('latitude')} step="any" min="-90" />
                   <NumberInput id="lng" label="Longitude" value={v.longitude} onChange={set('longitude')} error={err('longitude')} step="any" min="-180" />
                 </div>
@@ -771,6 +840,8 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
           )}
         </div>
       </section>
+      </div>
+      </div>
     </div>
   );
 }

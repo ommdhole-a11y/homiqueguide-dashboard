@@ -23,6 +23,15 @@ export function AuthProvider({ children }) {
     Promise.all([refresh(), api.config().then(setConfig).catch(() => setConfig({}))]).finally(() => setLoading(false));
   }, [refresh]);
 
+  // Remembered on *.homiqueguide.com: "Post property" sends people who have an
+  // account to log in, and first-time visitors to sign up.
+  useEffect(() => {
+    if (!account) return;
+    const h = window.location.hostname;
+    const domain = h.includes('.') && !/^[\d.]+$/.test(h) ? `; domain=${h.split('.').slice(-2).join('.')}` : '';
+    document.cookie = `hq_known=1; path=/; max-age=31536000; samesite=lax${domain}`;
+  }, [account]);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();

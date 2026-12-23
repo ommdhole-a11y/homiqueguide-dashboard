@@ -52,6 +52,8 @@ function RequireAccount({ children }) {
   const { account, loading } = useAuth();
   const location = useLocation();
   if (loading) return <Splash />;
+  // First visit from "Post property": create an account, then the form.
+  if (!account && location.pathname === '/properties/new' && !/hq_known=1/.test(document.cookie)) return <Navigate to="/register?type=owner&next=/properties/new" replace />;
   if (!account) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   // A mobile number is required on every account (Google sign-ups and older accounts may lack one).
   if (!account.phone) return <AddPhone />;

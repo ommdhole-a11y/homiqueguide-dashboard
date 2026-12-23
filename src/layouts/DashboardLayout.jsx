@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, UserRound, ShieldCheck, LogOut, Menu, X, ChevronDown, ExternalLink, Building, Users2, CalendarDays,
-  BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Handshake, Wallet, BadgeCheck, ListChecks,
-  Repeat, Check, MessagesSquare, CalendarCheck, BellPlus, Sparkles,
+  Globe, Plus, BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Handshake, Wallet, BadgeCheck, ListChecks,
+  MessagesSquare, CalendarCheck, BellPlus, Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Logo } from '../components/ui';
-import { roleLabel, sectionsFor } from '../lib/roles';
+import { mainRole, roleLabel, sectionsFor } from '../lib/roles';
+import { Avatar } from '../components/Avatar';
 import { SITE_URL, app } from '../lib/api';
 
 // Every item maps to a section; sectionsFor() decides which ones a role sees.
@@ -33,18 +34,11 @@ const NAV = [
   { key: 'notifications', to: '/notifications', label: 'Notifications', Icon: BellRing },
 ];
 const SETTINGS = [
-  { key: 'profile', to: '/settings/profile', label: 'Profile & roles', Icon: UserRound },
+  { key: 'profile', to: '/settings/profile', label: 'My profile', Icon: UserRound },
   { key: 'verification', to: '/settings/verification', label: 'Verification', Icon: BadgeCheck },
   { key: 'security', to: '/settings/security', label: 'Login & security', Icon: ShieldCheck },
 ];
 
-export const initials = (name = '') =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('');
 
 function NavItem({ to, label, Icon, end, onNavigate, badge }) {
   return (
@@ -69,16 +63,20 @@ function Sidebar({ onNavigate, unread }) {
   const { account, logout } = useAuth();
   const sections = sectionsFor(account);
   const company = account.organizations?.[0];
+  const role = mainRole(account);
+  const asCompany = company && ['agency', 'developer'].includes(role);
   return (
     <div className="flex h-full flex-col">
       <div className="px-6 pb-5 pt-6">
         <Logo className="h-9" />
       </div>
       <div className="mx-4 mb-4 rounded-2xl bg-gradient-to-br from-primary-light to-white p-3.5 ring-1 ring-primary/10">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Signed in as</p>
-        <p className="mt-0.5 truncate font-bold text-heading">{company && ['agency', 'developer'].includes(account.activeRole) ? company.name : account.name}</p>
+        <NavLink to="/settings/profile" onClick={onNavigate} className="flex items-center gap-3">
+          <Avatar name={asCompany ? company.name : account.name} url={(asCompany && company.logoUrl) || account.profile.avatarUrl} size="h-11 w-11 text-base" square={asCompany && Boolean(company.logoUrl)} />
+          <span className="min-w-0"><span className="block truncate font-bold text-heading">{asCompany ? company.name : account.name}</span><span className="block text-xs text-muted">View my profile</span></span>
+        </NavLink>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{roleLabel(account.activeRole)}</span>
+          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{roleLabel(role)}</span>
           {(account.verified || company?.verified) && (
             <span className="inline-flex items-center gap-0.5 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
               <BadgeCheck className="h-3 w-3" /> Verified
@@ -99,8 +97,8 @@ function Sidebar({ onNavigate, unread }) {
         <button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-danger hover:bg-danger/5 lg:hidden">
           <LogOut className="h-4 w-4" /> Log out
         </button>
-        <a href={SITE_URL} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted hover:bg-slate-100 hover:text-heading">
-          <ExternalLink className="h-4 w-4" /> Go to website
+        <a href={SITE_URL} className="flex items-center gap-2 rounded-xl bg-primary-light px-3 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-white">
+          <Globe className="h-4 w-4" /> Home page of the website <ExternalLink className="ml-auto h-3.5 w-3.5" />
         </a>
       </div>
     </div>
@@ -113,43 +111,6 @@ function useOutside(ref, close) {
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
   }, [ref, close]);
-}
-
-function RoleSwitcher() {
-  const { account, setAccount } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const ref = useRef(null);
-  const navigate = useNavigate();
-  useOutside(ref, useCallback(() => setOpen(false), []));
-  if (account.roles.length < 2) return null;
-  const pick = async (role) => {
-    setBusy(true);
-    try {
-      setAccount((await app.patch('/active-role', { role })).data);
-      setOpen(false);
-      navigate('/');
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="btn-outline px-3 py-2" aria-haspopup="menu" aria-expanded={open}>
-        <Repeat className="h-4 w-4" /> <span className="hidden sm:inline">{roleLabel(account.activeRole)}</span>
-      </button>
-      {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-2 w-56 animate-fadeUp rounded-2xl border border-slate-200 bg-white py-1.5 shadow-lift">
-          <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Switch role</p>
-          {account.roles.map((r) => (
-            <button key={r} role="menuitem" disabled={busy} onClick={() => pick(r)} className="flex w-full items-center justify-between px-4 py-2 text-sm hover:bg-primary-light hover:text-primary">
-              {roleLabel(r)} {r === account.activeRole && <Check className="h-4 w-4 text-primary" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }
 
 function UserMenu() {
@@ -166,12 +127,10 @@ function UserMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple to-brand-indigo text-sm font-bold text-white">
-          {initials(account.name)}
-        </span>
+        <Avatar name={account.name} url={account.profile.avatarUrl} />
         <span className="hidden text-left md:block">
           <span className="block max-w-[160px] truncate text-sm font-semibold text-heading">{account.name}</span>
-          <span className="block text-xs text-muted">{roleLabel(account.activeRole)}</span>
+          <span className="block text-xs text-muted">{roleLabel(mainRole(account))}</span>
         </span>
         <ChevronDown className="h-4 w-4 text-muted" />
       </button>
@@ -182,7 +141,7 @@ function UserMenu() {
             <p className="truncate text-xs text-muted">{account.email}</p>
           </div>
           <NavLink role="menuitem" to="/settings/profile" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-body hover:bg-primary-light hover:text-primary">
-            <UserRound className="h-4 w-4" /> Profile & roles
+            <UserRound className="h-4 w-4" /> My profile
           </NavLink>
           <NavLink role="menuitem" to="/settings/security" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-body hover:bg-primary-light hover:text-primary">
             <ShieldCheck className="h-4 w-4" /> Login & security
@@ -269,7 +228,8 @@ export default function DashboardLayout() {
           </button>
           <span className="lg:hidden"><Logo className="h-7" /></span>
           <div className="ml-auto flex items-center gap-2">
-            <RoleSwitcher />
+            <a href={SITE_URL} className="btn-outline px-3 py-2" aria-label="Go to the HomiqueGuide website"><Globe className="h-4 w-4" /> <span className="hidden sm:inline">Website home</span></a>
+            <Link to="/properties/new" className="btn-primary px-3 py-2" aria-label="Post a property"><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Post property</span></Link>
             <Link to="/notifications" className="relative rounded-full p-2 text-heading hover:bg-slate-100" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
               <Bell className="h-5 w-5" />
               {unread > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-white" />}

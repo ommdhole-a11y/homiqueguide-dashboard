@@ -4,7 +4,7 @@ import { Modal } from '../../components/kit';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { app, fileUrl, uploadFile } from '../../lib/api';
+import { app, fileUrl, request, uploadFile } from '../../lib/api';
 import { publicUrl } from '../../lib/listing';
 import ListingForm from '../../listing-form/ListingForm';
 
@@ -18,6 +18,7 @@ const adapter = {
   submit: (id) => app.post(`/properties/${id}/submit`).then((r) => r.data),
   upload: (file, use, listingId) => uploadFile(file, use, listingId),
   describe: (id) => app.post(`/properties/${id}/describe`).then((r) => r.data),
+  places: (path) => request(`/public/india/places/${path}`).then((r) => r.data),
   fileUrl,
   publicUrl,
 };
@@ -26,11 +27,11 @@ export default function PropertyWizard() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { account } = useAuth();
+  const { account, refresh } = useAuth();
   const [submitted, setSubmitted] = useState(false);
   const toList = useCallback(() => navigate('/properties', { replace: true }), [navigate]);
   const companies = account.organizations || [];
-  const defaultOrgId = ['agency', 'developer'].includes(account.activeRole) ? companies[0]?.id || '' : '';
+  const defaultOrgId = ['agency', 'developer'].some((r) => account.roles.includes(r)) ? companies[0]?.id || '' : '';
 
   return (
     <div>
@@ -43,7 +44,11 @@ export default function PropertyWizard() {
         id={id}
         step={params.get('step') || 0}
         setStep={(s) => setParams((p) => { p.set('step', String(s)); return p; }, { replace: true })}
-        onCreated={(newId, step) => navigate(`/properties/${newId}?step=${step}`, { replace: true })}
+        onCreated={(newId, step) => {
+          navigate(`/properties/${newId}?step=${step}`, { replace: true });
+          // A first listing adds the Owner role: show the new menu items.
+          if (!account.roles.includes('owner')) refresh();
+        }}
         companies={companies}
         defaultOrgId={defaultOrgId}
         defaultContact={account ? { name: account.name, phone: account.phone } : null}

@@ -23,7 +23,7 @@ export function WhatsAppCheck() {
       {data.verified ? <p className="mt-2 text-sm text-success">Your number is verified.</p> : (
         <div className="mt-3 space-y-3 text-sm">
           {a.error && <Alert>{a.error}</Alert>}
-          <p className="text-body">Send us one ready message from {data.phone}. It is free, and a verified number raises the trust score of your listings.</p>
+          <p className="text-body">Send us one ready message from {data.phone}. It is free, and buyers see that your number is checked.</p>
           {code ? <><a href={code.link} target="_blank" rel="noreferrer" className="btn-primary">Open WhatsApp and send VERIFY-{code.code}</a><p className="text-muted"><Spinner /> Waiting for your message. The code works for {code.expiresInMinutes} minutes.</p></>
             : <button className="btn-primary" disabled={a.busy} onClick={async () => { const r = await a.run(() => app.post('/phone-check')); if (r) setCode(r.data); else reload(); }}>Verify on WhatsApp</button>}
         </div>

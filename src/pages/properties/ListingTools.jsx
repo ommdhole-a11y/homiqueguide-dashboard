@@ -1,7 +1,7 @@
-// One listing's trust score, tips, visit times, papers and featured place.
+// One listing's tips, visit times, papers and featured place.
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, FileCheck2, Lightbulb, ShieldCheck, Sparkles, Trash2, RefreshCw, FileText } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, FileCheck2, Lightbulb, Sparkles, Trash2, RefreshCw, FileText } from 'lucide-react';
 import { app, uploadFile } from '../../lib/api';
 import { fmtDateTime, inr } from '../../lib/format';
 import { PageHeader, Card, Badge, Loading, useLoad, ErrorBox, useAction, Select } from '../../components/kit';
@@ -51,7 +51,7 @@ function Papers({ id }) {
     if (r) setDone(true);
   };
   return (
-    <Card title="Verify this property" subtitle="A checked paper raises the trust score. Only our team sees the file.">
+    <Card title="Verify this property" subtitle="A checked paper shows buyers that the property is real. Only our team sees the file.">
       {done ? <Alert tone="success">Sent. Our team will check it and notify you.</Alert> : (
         <div className="space-y-3">
           {a.error && <Alert>{a.error}</Alert>}
@@ -84,19 +84,15 @@ export default function ListingTools() {
   const a = useAction();
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
-  const { p, trust, price, tips, flags } = data;
+  const { p, price, tips, flags } = data;
   const act = async (fn) => { if (await a.run(fn)) reload(); };
   return (
     <div className="space-y-5">
-      <PageHeader back={<Link to="/properties" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"><ArrowLeft className="h-4 w-4" /> My properties</Link>} title="Trust, tips and visits" subtitle={p.title}
+      <PageHeader back={<Link to="/properties" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"><ArrowLeft className="h-4 w-4" /> My properties</Link>} title="Tips, visits and papers" subtitle={p.title}
         actions={p.state === 'live' && <button className="btn-outline" disabled={a.busy} onClick={() => act(() => app.post(`/properties/${id}/still-available`))}><RefreshCw className="h-4 w-4" /> Still available</button>} />
       {a.error && <Alert>{a.error}</Alert>}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title={<span className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /> Trust score {trust.score}/100</span>} subtitle="Buyers see this score and these reasons.">
-          <div className="h-2.5 rounded-full bg-slate-100"><div className="h-2.5 rounded-full bg-gradient-to-r from-brand-purple to-brand-indigo" style={{ width: `${trust.score}%` }} /></div>
-          <ul className="mt-4 space-y-2 text-sm">{trust.reasons.map((r) => <li key={r.text} className="flex justify-between gap-3"><span>{r.text}</span><strong className="text-success">+{r.points}</strong></li>)}</ul>
-          {flags.length > 0 && <div className="mt-4 space-y-1 rounded-xl bg-warning/10 p-3 text-sm text-[#8A5A12]">{flags.map((f) => <p key={f.code}>{f.text}</p>)}</div>}
-        </Card>
+        {flags.length > 0 && <Card title="Please check"><div className="space-y-1 rounded-xl bg-warning/10 p-3 text-sm text-[#8A5A12]">{flags.map((f) => <p key={f.code}>{f.text}</p>)}</div></Card>}
         <Card title={<span className="flex items-center gap-2"><Lightbulb className="h-5 w-5 text-warning" /> Tips for this listing</span>}>
           {tips.length ? <ul className="list-disc space-y-2 pl-5 text-sm">{tips.map((t) => <li key={t}>{t}</li>)}</ul> : <p className="text-sm text-muted">This listing looks complete.</p>}
           <p className="mt-4 border-t border-slate-100 pt-3 text-sm">{price.enough ? <><Badge tone={PRICE[price.label][0]}>{PRICE[price.label][1]}</Badge> Yours: {inr(price.perSqft)}/sq ft. {price.place}: {inr(price.medianSqft)}/sq ft from {price.samples} live listings.</> : 'Price comparison starts when this area has 5 live listings.'}</p>

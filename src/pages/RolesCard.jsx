@@ -36,15 +36,15 @@ export default function RolesCard() {
   };
 
   return (
-    <Card title="Roles and companies" subtitle="Use one account for everything. Switch roles from the top bar.">
+    <Card title="How you use HomiqueGuide" subtitle="One account for everything. All your sections show in the menu together, so there is nothing to switch.">
       {a.error && !company && <div className="mb-3"><Alert>{a.error}</Alert></div>}
       <div className="flex flex-wrap gap-2">
-        {account.roles.map((r) => <Badge key={r} tone={r === account.activeRole ? 'purple' : 'gray'}>{roleLabel(r)}</Badge>)}
+        {account.roles.map((r) => <Badge key={r} tone="purple">{roleLabel(r)}</Badge>)}
         {account.organizations.map((o) => <Badge key={o.id} tone="blue"><Building2 className="mr-1 inline h-3 w-3" />{o.name} · {o.role}</Badge>)}
       </div>
       {missing.length > 0 && (
         <>
-          <p className="mt-5 text-sm font-semibold text-heading">Add a role</p>
+          <p className="mt-5 text-sm font-semibold text-heading">I am also a…</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {missing.filter((t) => !(t.company && ownsType(t.key))).map((t) => (
               <button key={t.key} className="btn-outline px-3 py-1.5 text-xs" disabled={a.busy} onClick={() => addRole(t)}>

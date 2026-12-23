@@ -1,7 +1,7 @@
 import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone, Lightbulb } from 'lucide-react';
 import { app, fileUrl, SITE_URL } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
@@ -32,23 +32,24 @@ function Actions({ p, onDone, onError }) {
     }
   };
   if (!p.canEdit) return null;
+  const locked = ['in_review', 'sold'].includes(p.state);
   return (
-    <div className="relative">
-      <button className="rounded-lg p-2 text-muted hover:bg-slate-100" onClick={() => setOpen((o) => !o)} aria-label={`Actions for ${p.title}`} aria-haspopup="menu">
+    <div className="relative flex flex-wrap items-center gap-2">
+      {p.state === 'live' && <a href={publicUrl(p)} target="_blank" rel="noreferrer" className="btn-outline px-3 py-2 text-xs"><ExternalLink className="h-4 w-4" /> View</a>}
+      <Link to={`/properties/${p.id}`} className="btn-outline px-3 py-2 text-xs"><Pencil className="h-4 w-4" /> {locked ? 'Details' : 'Edit'}</Link>
+      <button className="btn-outline px-3 py-2 text-xs text-danger hover:border-danger/40 hover:bg-danger/5" onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" /> Delete</button>
+      <button className="btn-outline px-2.5 py-2" onClick={() => setOpen((o) => !o)} aria-label={`More for ${p.title}`} aria-haspopup="menu">
         <MoreHorizontal className="h-5 w-5" />
       </button>
       {open && (
         <>
           <button className="fixed inset-0 z-20 cursor-default" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} />
-          <div role="menu" className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lift">
-            <button role="menuitem" className="menu-item" onClick={() => navigate(`/properties/${p.id}`)}><Pencil className="h-4 w-4" /> Edit</button>
-            <button role="menuitem" className="menu-item" onClick={() => navigate(`/properties/${p.id}/tools`)}><ShieldCheck className="h-4 w-4" /> Trust, tips, visits</button>
-            {p.state === 'live' && <a role="menuitem" className="menu-item" href={publicUrl(p)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> View on website</a>}
+          <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-52 rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lift">
+            <button role="menuitem" className="menu-item" onClick={() => navigate(`/properties/${p.id}/tools`)}><Lightbulb className="h-4 w-4" /> Tips, visits, papers</button>
             {p.state === 'live' && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/pause`))}><Pause className="h-4 w-4" /> Pause</button>}
             {p.state === 'paused' && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/resume`))}><Play className="h-4 w-4" /> Resume</button>}
             {['live', 'paused'].includes(p.state) && <button role="menuitem" className="menu-item" onClick={() => act(() => app.post(`/properties/${p.id}/mark-sold`))}><BadgeCheck className="h-4 w-4" /> Mark as {p.purpose === 'rent' ? 'rented' : 'sold'}</button>}
             <button role="menuitem" className="menu-item" onClick={() => act(async () => navigate(`/properties/${(await app.post(`/properties/${p.id}/duplicate`)).data.id}`))}><Copy className="h-4 w-4" /> Duplicate</button>
-            <button role="menuitem" className="menu-item text-danger" onClick={() => { setOpen(false); setConfirm(true); }}><Trash2 className="h-4 w-4" /> Delete</button>
           </div>
         </>
       )}
@@ -104,13 +105,13 @@ export default function PropertiesList() {
           <>
             <ul className="divide-y divide-slate-100">
               {data.data.map((p) => (
-                <li key={p.id} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
-                  <Link to={`/properties/${p.id}`} className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                    {p.coverUrl ? <img src={fileUrl(p.coverUrl.replace('.webp', '-640.webp'))} alt="" className="h-full w-full object-contain" loading="lazy" onError={(e) => { e.currentTarget.src = fileUrl(p.coverUrl); }} /> : <Building className="m-auto mt-5 h-6 w-6 text-slate-300" />}
-                  </Link>
+                <li key={p.id} className="flex flex-wrap items-center gap-4 px-4 py-4 sm:px-5 lg:flex-nowrap">
+                  <Open p={p} className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    {p.coverUrl ? <img src={fileUrl(p.coverUrl.replace('.webp', '-640.webp'))} alt="" className="h-full w-full object-contain" loading="lazy" onError={(e) => { e.currentTarget.src = fileUrl(p.coverUrl); }} /> : <Building className="m-auto mt-6 h-6 w-6 text-slate-300" />}
+                  </Open>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link to={`/properties/${p.id}`} className="truncate font-semibold text-heading hover:text-primary">{p.title}</Link>
+                      <Open p={p} className="line-clamp-2 font-semibold text-heading hover:text-primary">{p.title}</Open>
                       <Badge tone={STATE[p.state]?.tone}>{STATE[p.state]?.label || p.state}</Badge>
                     </div>
                     <p className="mt-0.5 truncate text-[13px] text-muted">
@@ -120,7 +121,6 @@ export default function PropertiesList() {
                       <span>Updated {timeAgo(p.updatedAt)}</span>
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {p.canEdit && <Link to={`/properties/${p.id}/tools`} className="rounded-full ring-1 ring-transparent hover:ring-primary/40"><Stat Icon={ShieldCheck} n={p.trustScore} label="trust" tone="text-primary" /></Link>}
                       {p.featured && <Badge tone="purple">Featured</Badge>}
                       <Stat Icon={Eye} n={p.stats?.views ?? p.views} label="views" tone="text-primary" />
                       <Stat Icon={Heart} n={p.stats?.saves} label="saves" tone="text-rose-500" />
@@ -140,6 +140,13 @@ export default function PropertiesList() {
       </div>
     </div>
   );
+}
+
+// A live listing opens its page on the website; others have no public page yet.
+function Open({ p, children, ...props }) {
+  return p.state === 'live'
+    ? <a href={publicUrl(p)} target="_blank" rel="noreferrer" title="Open on the website" {...props}>{children}</a>
+    : <Link to={`/properties/${p.id}`} title="Open the listing" {...props}>{children}</Link>;
 }
 
 // One engagement count chip (views, saves, shares, WhatsApp, calls, leads).

@@ -186,7 +186,7 @@ export default function Register() {
   // ---------------------------------------------------------------- account type
   if (step === 'type') {
     return (
-      <AuthLayout wide title="Create your account" subtitle="First, tell us how you will use HomiqueGuide. You can add more roles later.">
+      <AuthLayout wide title="Create your account" subtitle="First, tell us how you will use HomiqueGuide. You can do more with the same account later.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Account type">
           {ACCOUNT_TYPES.map(({ key, label, text, Icon }, i) => {
             const active = type === key;

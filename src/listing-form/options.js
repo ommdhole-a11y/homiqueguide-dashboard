@@ -9,6 +9,16 @@ export const PURPOSE_HINTS = {
 export const CATEGORY_LABELS = { residential: 'Residential', commercial: 'Commercial', land: 'Plot / Land' };
 export const TYPE_LABELS = { Apartment: 'Flat / Apartment' };
 
+// One tile per kind of property: picking it sets the category too.
+export const KINDS = [
+  ['residential', 'Apartment', 'Flat'], ['residential', 'Independent House', 'House'], ['residential', 'Villa', 'Villa'], ['residential', 'Builder Floor', 'Builder floor'],
+  ['residential', 'Row House', 'Row house'], ['residential', 'Penthouse', 'Penthouse'], ['residential', 'Studio', 'Studio / 1 RK'], ['land', 'Residential Plot', 'Plot'],
+  ['commercial', 'Shop', 'Shop'], ['commercial', 'Office', 'Office'], ['commercial', 'Showroom', 'Showroom'], ['commercial', 'Warehouse', 'Godown'],
+  ['commercial', 'Co-working', 'Co-working'], ['land', 'Agricultural Land', 'Farm land'], ['land', 'Commercial Plot', 'Commercial plot'], ['land', 'Industrial Plot', 'Industrial plot'],
+];
+
+export const STATES = ['Andaman and Nicobar', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+
 export const PROJECT_STATUS_LABELS = {
   upcoming: 'Upcoming / pre-launch',
   under_construction: 'Under construction',

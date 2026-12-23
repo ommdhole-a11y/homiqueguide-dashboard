@@ -17,24 +17,26 @@ export const roleLabel = (key) => ACCOUNT_TYPES.find((t) => t.key === key)?.labe
 export const LISTING_ROLES = ['owner', 'agent', 'broker', 'agency', 'developer'];
 export const SEEKER_ROLES = ['buyer', 'tenant'];
 
-// Which dashboard sections a role sees. The API checks access again on every
+// The role shown next to the name: the most senior one the account has.
+const RANK = ['developer', 'agency', 'broker', 'agent', 'channel_partner', 'owner', 'buyer', 'tenant'];
+export const mainRole = (account) => RANK.find((r) => account.roles.includes(r)) || account.primaryRole;
+
+// Which dashboard sections an account sees: everything its roles need, all at
+// once, so nobody has to switch roles. The API checks access again on every
 // request; this only decides what to show.
 export function sectionsFor(account) {
-  const role = account.activeRole;
+  const has = (...keys) => keys.some((k) => account.roles.includes(k));
   const orgs = account.organizations || [];
-  const inOrg = orgs.length > 0;
-  const devOrg = orgs.find((o) => o.type === 'developer');
-  const agencyOrg = orgs.find((o) => o.type === 'agency');
-  const s = new Set(['overview', 'notifications', 'messages']);
-  if (SEEKER_ROLES.includes(role)) ['saved', 'enquiries', 'myVisits', 'searches'].forEach((x) => s.add(x));
-  if (LISTING_ROLES.includes(role) || (inOrg && role !== 'channel_partner' && !SEEKER_ROLES.includes(role))) {
-    ['properties', 'leads', 'visits', 'followups', 'analytics'].forEach((x) => s.add(x));
-  }
-  if ((role === 'agency' || role === 'agent') && agencyOrg) s.add('team');
-  if ((role === 'developer' || role === 'agent') && devOrg) ['team', 'projects', 'partners'].forEach((x) => s.add(x));
+  const lister = has(...LISTING_ROLES) || orgs.length > 0;
+  // Anyone may post a property; doing so makes them an owner.
+  const s = new Set(['overview', 'properties', 'notifications', 'messages', 'saved']);
+  if (has(...SEEKER_ROLES)) ['enquiries', 'myVisits', 'searches'].forEach((x) => s.add(x));
+  if (lister) ['leads', 'visits', 'followups', 'analytics'].forEach((x) => s.add(x));
+  if (orgs.length) s.add('team');
+  if (orgs.some((o) => o.type === 'developer')) ['projects', 'partners'].forEach((x) => s.add(x));
   // Buyers, tenants and partners never see packages.
-  if (LISTING_ROLES.includes(role)) s.add('packages');
-  if (role === 'channel_partner') ['partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
-  if (['agent', 'broker', 'agency', 'developer', 'channel_partner'].includes(role)) s.add('verification');
+  if (has(...LISTING_ROLES)) s.add('packages');
+  if (has('channel_partner')) ['partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
+  if (has('agent', 'broker', 'agency', 'developer', 'channel_partner')) s.add('verification');
   return s;
 }
