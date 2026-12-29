@@ -36,6 +36,10 @@ import MyVisits from './pages/buyer/MyVisits';
 import Searches from './pages/buyer/Searches';
 import Packages from './pages/Packages';
 import ListingTools from './pages/properties/ListingTools';
+import Checkout from './pages/billing/Checkout';
+import Orders from './pages/billing/Orders';
+import OrderDetail from './pages/billing/OrderDetail';
+import Programme from './pages/partner/Programme';
 import { sectionsFor } from './lib/roles';
 
 function Splash() {
@@ -54,7 +58,8 @@ function RequireAccount({ children }) {
   if (loading) return <Splash />;
   // First visit from "Post property": create an account, then the form.
   if (!account && location.pathname === '/properties/new' && !/hq_known=1/.test(document.cookie)) return <Navigate to="/register?type=owner&next=/properties/new" replace />;
-  if (!account) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // Kept in the address, so "Create account" on the login page keeps it too.
+  if (!account) return <Navigate to={location.pathname === '/' ? '/login' : `/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   // A mobile number is required on every account (Google sign-ups and older accounts may lack one).
   if (!account.phone) return <AddPhone />;
   return children;
@@ -111,6 +116,10 @@ export default function App() {
             <Route path="my-visits" element={<MyVisits />} />
             <Route path="searches" element={<Searches />} />
             <Route path="packages" element={<Section name="packages"><Packages /></Section>} />
+            <Route path="checkout" element={<Checkout />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="orders/:id" element={<OrderDetail />} />
+            <Route path="partner-programme" element={<Programme />} />
             <Route path="leads" element={<Section name="leads"><LeadsList /></Section>} />
             <Route path="leads/:id" element={<LeadDetail />} />
             <Route path="visits" element={<Section name="visits"><Visits /></Section>} />

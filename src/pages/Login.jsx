@@ -125,7 +125,7 @@ export default function Login() {
 
       <p className="mt-8 text-center text-sm text-muted">
         New to HomiqueGuide?{' '}
-        <Link to="/register" className="font-semibold text-primary hover:underline">
+        <Link to={safeNext(params.get('next')) ? `/register?next=${encodeURIComponent(params.get('next'))}` : '/register'} className="font-semibold text-primary hover:underline">
           Create an account
         </Link>
       </p>

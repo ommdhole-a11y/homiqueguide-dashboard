@@ -35,8 +35,8 @@ export function sectionsFor(account) {
   if (orgs.length) s.add('team');
   if (orgs.some((o) => o.type === 'developer')) ['projects', 'partners'].forEach((x) => s.add(x));
   // Buyers, tenants and partners never see packages.
-  if (has(...LISTING_ROLES)) s.add('packages');
-  if (has('channel_partner')) ['partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
+  if (has(...LISTING_ROLES)) ['packages', 'billing'].forEach((x) => s.add(x));
+  if (has('channel_partner')) ['programme', 'partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
   if (has('agent', 'broker', 'agency', 'developer', 'channel_partner')) s.add('verification');
   return s;
 }

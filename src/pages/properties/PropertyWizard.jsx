@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { app, fileUrl, request, uploadFile } from '../../lib/api';
 import { publicUrl } from '../../lib/listing';
+import PromotePopup from '../../components/PromotePopup';
 import ListingForm from '../../listing-form/ListingForm';
 
 // Stable object: the form reloads whenever the adapter changes.
@@ -29,6 +30,14 @@ export default function PropertyWizard() {
   const navigate = useNavigate();
   const { account, refresh } = useAuth();
   const [submitted, setSubmitted] = useState(false);
+  const [offer, setOffer] = useState(null);
+  // The listing is saved. The server says if a package is worth suggesting.
+  const finished = async (action) => {
+    if (action !== 'submit') return;
+    const r = await app.post(`/properties/${id}/recommend`).catch(() => null);
+    if (r?.data) setOffer(r.data);
+    else setSubmitted(true);
+  };
   const toList = useCallback(() => navigate('/properties', { replace: true }), [navigate]);
   const companies = account.organizations || [];
   const defaultOrgId = ['agency', 'developer'].some((r) => account.roles.includes(r)) ? companies[0]?.id || '' : '';
@@ -52,8 +61,9 @@ export default function PropertyWizard() {
         companies={companies}
         defaultOrgId={defaultOrgId}
         defaultContact={account ? { name: account.name, phone: account.phone } : null}
-        onFinished={(action) => action === 'submit' && setSubmitted(true)}
+        onFinished={finished}
       />
+      {offer && <PromotePopup first={offer} onDone={toList} />}
       <SubmittedPopup open={submitted} onDone={toList} />
     </div>
   );

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, UserRound, ShieldCheck, LogOut, Menu, X, ChevronDown, ExternalLink, Building, Users2, CalendarDays,
   Globe, Plus, BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Handshake, Wallet, BadgeCheck, ListChecks,
-  MessagesSquare, CalendarCheck, BellPlus, Sparkles,
+  MessagesSquare, CalendarCheck, BellPlus, Sparkles, Receipt,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Logo } from '../components/ui';
@@ -25,6 +25,8 @@ const NAV = [
   { key: 'messages', to: '/messages', label: 'Messages', Icon: MessagesSquare },
   { key: 'analytics', to: '/analytics', label: 'Analytics', Icon: BarChart3 },
   { key: 'packages', to: '/packages', label: 'Packages', Icon: Sparkles },
+  { key: 'billing', to: '/orders', label: 'Billing', Icon: Receipt },
+  { key: 'programme', to: '/partner-programme', label: 'Partner programme', Icon: Handshake },
   { key: 'team', to: '/team', label: 'Team', Icon: UsersRound },
   { key: 'projects', to: '/projects', label: 'Projects', Icon: HardHat },
   { key: 'partners', to: '/partners', label: 'Channel partners', Icon: Handshake },

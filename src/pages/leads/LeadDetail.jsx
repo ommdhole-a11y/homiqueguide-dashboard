@@ -52,6 +52,27 @@ const KIND = {
   deal: ['Deal', Trophy],
 };
 
+// Leads that came with a package can be reported when they are wrong.
+function PackageLead({ id }) {
+  const { data, reload } = useLoad(() => app.get(`/leads/${id}/package`).then((r) => r.data), [id]);
+  const [reason, setReason] = useState('');
+  const a = useAction();
+  if (!data) return null;
+  return (
+    <Card title={`${data.package} package lead`}>
+      {data.status === 'disputed' && <p className="text-sm">You reported this lead. Our team is checking it.</p>}
+      {data.status === 'replaced' && <p className="text-sm">This lead does not count in your package.</p>}
+      {data.canReport && <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); if (await a.run(() => app.post(`/leads/${id}/report`, { reason }))) reload(); }}>
+        <p className="text-sm text-body">Wrong number, repeated or not about property? Report it by {fmtDateTime(data.reportUntil)}.</p>
+        {a.error && <Alert>{a.error}</Alert>}
+        <TextArea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} aria-label="What is wrong with this lead" placeholder="What is wrong?" />
+        <button className="btn-outline" disabled={a.busy || reason.trim().length < 5}>Report this lead</button>
+      </form>}
+      {data.status === 'delivered' && !data.canReport && <p className="text-sm text-body">The time to report this lead is over.</p>}
+    </Card>
+  );
+}
+
 const inHours = (h) => toLocalInput(new Date(Date.now() + h * 3600_000).toISOString());
 
 export default function LeadDetail() {
@@ -135,6 +156,7 @@ export default function LeadDetail() {
 
         <div className="space-y-5">
           {lead.propertyId && <PropertyCard lead={lead} />}
+          <PackageLead id={id} />
           <Card title="Details">
             <dl className="space-y-3 text-sm">
               <div><dt className="text-muted">Mobile</dt><dd className="font-medium text-heading">{lead.phone}</dd></div>
