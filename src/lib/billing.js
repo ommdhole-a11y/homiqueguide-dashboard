@@ -6,4 +6,4 @@ export const ORDER_LABEL = { created: 'Not paid', checking: 'Payment being check
 export const PROMO_LABEL = { featured: 'Featured place', badge: 'Featured badge', priority: 'Priority support', campaign: 'Campaign', social: 'Social media post' };
 export const AUDIENCE_PAGE = { owner: 'property-owners', agent: 'brokers-agents', developer: 'builders-developers', partner: 'channel-partners' };
 // Never put names, numbers or order details in an analytics event.
-export const gstNote = (p) => (p.price > 0 ? (p.gstRate > 0 ? (p.gstInclusive ? 'GST included' : `plus ${p.gstRate}% GST`) : 'No GST') : '');
+export const gstNote = (p) => (p.price > 0 ? (p.gstRate > 0 ? (p.gstInclusive ? 'GST included' : `plus ${p.gstRate}% GST`) : 'final price') : '');

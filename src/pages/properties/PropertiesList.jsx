@@ -1,5 +1,5 @@
 import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone, Lightbulb } from 'lucide-react';
 import { app, fileUrl, SITE_URL } from '../../lib/api';
@@ -7,6 +7,7 @@ import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
 import { PageHeader, Badge, Empty, Loading, Tabs, Pager, useLoad, ErrorBox, Modal } from '../../components/kit';
 import { Alert } from '../../components/ui';
+import PromotePopup from '../../components/PromotePopup';
 
 const FILTERS = [
   { value: '', label: 'All' },
@@ -71,7 +72,7 @@ function Actions({ p, onDone, onError }) {
 }
 
 export default function PropertiesList() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [state, setState] = useState(params.get('state') || '');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
@@ -79,8 +80,18 @@ export default function PropertiesList() {
   const [actionError, setActionError] = useState('');
   const { data, error, loading, reload } = useLoad(() => app.get('/properties', { state, q: search, page, limit: 20 }), [state, search, page]);
 
+  // ?promote=<id> comes from the "your listing is live" notification or WhatsApp message.
+  const [offer, setOffer] = useState(null);
+  const promote = params.get('promote');
+  const endOffer = () => { setOffer(null); setParams((q) => { q.delete('promote'); return q; }, { replace: true }); };
+  useEffect(() => {
+    if (promote) app.post(`/properties/${promote}/recommend`, { again: true }).then((r) => (r.data ? setOffer(r.data) : endOffer())).catch(endOffer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promote]);
+
   return (
     <div>
+      {offer && <PromotePopup first={offer} live onDone={endOffer} />}
       <PageHeader
         title="My properties"
         subtitle="Create listings, send them for review and track how they perform."

@@ -11,9 +11,10 @@ const ASK = {
   agent: ['need', 'How many leads do you need?', [['low', 'Up to 25'], ['medium', 'Around 40'], ['high', 'Around 90'], ['elite', '180+']]],
 };
 
-// Shown once after a listing is sent for review. The listing is already saved,
+// Shown after a listing is sent for review, and again from the notification or
+// WhatsApp link when it is live (live = true). The listing is already saved,
 // so closing this loses nothing. The server picks the package.
-export default function PromotePopup({ first, onDone }) {
+export default function PromotePopup({ first, live = false, onDone }) {
   const [r, setR] = useState(first);
   const [answer, setAnswer] = useState('');
   const navigate = useNavigate();
@@ -30,12 +31,12 @@ export default function PromotePopup({ first, onDone }) {
   const compare = async () => { await result('compared'); navigate('/packages'); };
   const change = async (v) => {
     setAnswer(v);
-    const x = await app.post(`/properties/${p.id}/recommend`, { [ask[0]]: v }).catch(() => null);
+    const x = await app.post(`/properties/${p.id}/recommend`, { [ask[0]]: v, again: live }).catch(() => null);
     if (x?.data) setR(x.data);
   };
   return (
-    <Modal open wide onClose={close} title="Listing submitted">
-      <p className="flex items-center gap-2 rounded-xl bg-success/10 px-4 py-3 text-sm font-semibold text-success"><CheckCircle2 className="h-5 w-5 shrink-0" /> Saved and sent for review. You will hear from us when it is live.</p>
+    <Modal open wide onClose={close} title={live ? 'Your listing is live' : 'Listing submitted'}>
+      <p className="flex items-center gap-2 rounded-xl bg-success/10 px-4 py-3 text-sm font-semibold text-success"><CheckCircle2 className="h-5 w-5 shrink-0" /> {live ? 'Buyers can see it now. It stays free.' : 'Saved and sent for review. You will hear from us when it is live.'}</p>
       <h3 className="mt-5 text-2xl font-extrabold tracking-tight text-heading">Want to Sell Your Property Faster?</h3>
       <p className="mt-1 text-sm text-body">Give your property more promotional visibility with the right HomiqueGuide plan.</p>
       <div className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-50 p-3">
