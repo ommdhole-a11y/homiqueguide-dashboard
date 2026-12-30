@@ -45,7 +45,7 @@ function Checklist({ account }) {
 // The member's own page (builder or broker) as a QR code: show it, share it or print it.
 function PageQr({ b }) {
   const file = (name, get) => `${API_BASE}/public/india/${b.type}/${b.slug}/${name}?${get ? 'download=1&' : ''}v=${encodeURIComponent(b.stamp)}`;
-  const page = `${SITE_URL}/${b.type}/${b.slug}`;
+  const page = `${SITE_URL}${b.path}`;
   const btn = 'px-3 py-2 text-xs';
   return (
     <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 text-body shadow-xl shadow-black/20 sm:flex-row sm:items-center">

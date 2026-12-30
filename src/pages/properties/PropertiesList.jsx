@@ -74,13 +74,13 @@ function Actions({ p, onDone, onError }) {
   );
 }
 
-// A printable card whose code opens this listing on the website.
+// A printable card whose code opens all live listings of this lister.
 function QrCard({ p }) {
   const file = (name, get) => `${API_BASE}/public/india/properties/${p.slug}/${name}?${get ? 'download=1&' : ''}v=${encodeURIComponent(p.updatedAt || '')}`;
   return (
     <div className="text-center">
       <img src={file('qr.png')} width="1240" height="1754" alt={`QR card of ${p.title}`} className="mx-auto h-auto w-full max-w-[260px] rounded-lg border border-slate-200" />
-      <p className="mt-4 text-sm text-body">Put it on a board, a leaflet or WhatsApp. Buyers scan it and see photos, price and details. It works while the listing is live.</p>
+      <p className="mt-4 text-sm text-body">Put it on a board, a leaflet or WhatsApp. Buyers scan it and see all your live properties with photos and prices, this one first.</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <a href={file('qr.png', true)} className="btn-primary">Download image</a>
         <a href={file('qr.pdf', true)} className="btn-outline">PDF to print</a>
