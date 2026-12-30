@@ -1,8 +1,8 @@
 import { PURPOSE_LABELS, priceText } from '../../listing-form/options';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone, Lightbulb } from 'lucide-react';
-import { app, fileUrl, SITE_URL } from '../../lib/api';
+import { Plus, Building, Search, Eye, Users2, MoreHorizontal, ExternalLink, Pause, Play, Copy, Trash2, BadgeCheck, Pencil, Mic, Heart, Share2, MessageCircle, Phone, Lightbulb, QrCode } from 'lucide-react';
+import { API_BASE, app, fileUrl, SITE_URL } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { STATE, publicUrl } from '../../lib/listing';
 import { PageHeader, Badge, Empty, Loading, Tabs, Pager, useLoad, ErrorBox, Modal } from '../../components/kit';
@@ -22,6 +22,7 @@ const FILTERS = [
 function Actions({ p, onDone, onError }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [card, setCard] = useState(false);
   const navigate = useNavigate();
   const act = async (fn) => {
     setOpen(false);
@@ -37,6 +38,7 @@ function Actions({ p, onDone, onError }) {
   return (
     <div className="relative flex flex-wrap items-center gap-2">
       {p.state === 'live' && <a href={publicUrl(p)} target="_blank" rel="noreferrer" className="btn-outline px-3 py-2 text-xs"><ExternalLink className="h-4 w-4" /> View</a>}
+      {p.state === 'live' && (!p.region || p.region === 'India') && <button className="btn-outline px-3 py-2 text-xs" onClick={() => setCard(true)}><QrCode className="h-4 w-4" /> QR card</button>}
       <Link to={`/properties/${p.id}`} className="btn-outline px-3 py-2 text-xs"><Pencil className="h-4 w-4" /> {locked ? 'Details' : 'Edit'}</Link>
       <button className="btn-outline px-3 py-2 text-xs text-danger hover:border-danger/40 hover:bg-danger/5" onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" /> Delete</button>
       <button className="btn-outline px-2.5 py-2" onClick={() => setOpen((o) => !o)} aria-label={`More for ${p.title}`} aria-haspopup="menu">
@@ -54,6 +56,7 @@ function Actions({ p, onDone, onError }) {
           </div>
         </>
       )}
+      <Modal open={card} onClose={() => setCard(false)} title="QR card"><QrCard p={p} /></Modal>
       <Modal
         open={confirm}
         onClose={() => setConfirm(false)}
@@ -67,6 +70,21 @@ function Actions({ p, onDone, onError }) {
       >
         <p className="text-sm text-body">“{p.title}” will be removed from the website and your list. Its leads stay in your Leads page.</p>
       </Modal>
+    </div>
+  );
+}
+
+// A printable card whose code opens this listing on the website.
+function QrCard({ p }) {
+  const file = (name, get) => `${API_BASE}/public/india/properties/${p.slug}/${name}?${get ? 'download=1&' : ''}v=${encodeURIComponent(p.updatedAt || '')}`;
+  return (
+    <div className="text-center">
+      <img src={file('qr.png')} width="1240" height="1754" alt={`QR card of ${p.title}`} className="mx-auto h-auto w-full max-w-[260px] rounded-lg border border-slate-200" />
+      <p className="mt-4 text-sm text-body">Put it on a board, a leaflet or WhatsApp. Buyers scan it and see photos, price and details. It works while the listing is live.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <a href={file('qr.png', true)} className="btn-primary">Download image</a>
+        <a href={file('qr.pdf', true)} className="btn-outline">PDF to print</a>
+      </div>
     </div>
   );
 }
