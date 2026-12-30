@@ -3,13 +3,13 @@
 // Both apps' Tailwind configs define: primary (DEFAULT/hover/light/deep),
 // heading, body, muted, danger, success, warning.
 
-import { useCallback, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, ChevronDown, Info, Loader2 } from 'lucide-react';
 
 export const cls = {
   input:
     'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-heading placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:bg-slate-50',
-  inputError: 'border-danger focus:border-danger focus:ring-danger/10',
+  inputError: '!border-danger focus:border-danger focus:ring-danger/10',
   btn: 'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
   primary: 'bg-primary text-white shadow-md shadow-primary/20 hover:bg-primary-hover',
   outline: 'border border-slate-200 bg-white text-heading hover:border-primary/40 hover:bg-primary-light/40',
@@ -88,6 +88,25 @@ export function Checkbox({ id, checked, onChange, children }) {
       <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-primary" />
       <span>{children}</span>
     </label>
+  );
+}
+
+// A closed section for things most people skip. It opens by itself on an error.
+// <details> also works inside a disabled fieldset (read-only listings).
+export function More({ title, Icon, note, optional = false, startOpen = false, hasError = false, children }) {
+  const ref = useRef(null);
+  useEffect(() => { if (startOpen && ref.current) ref.current.open = true; }, [startOpen]);
+  useEffect(() => { if (hasError && ref.current) ref.current.open = true; }, [hasError]);
+  return (
+    <details ref={ref} className="group rounded-2xl border border-slate-200">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-2xl px-4 py-3.5 text-sm font-semibold text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [&::-webkit-details-marker]:hidden">
+        {Icon && <Icon className="h-5 w-5 shrink-0 text-primary" />}
+        <span className="min-w-0 flex-1">{title}{optional && <span className="ml-1.5 font-normal text-muted">(optional)</span>}</span>
+        {note && <span className="shrink-0 text-xs font-medium text-success">{note}</span>}
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" />
+      </summary>
+      <div className="space-y-4 border-t border-slate-100 p-4">{children}</div>
+    </details>
   );
 }
 

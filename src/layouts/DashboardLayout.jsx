@@ -237,7 +237,8 @@ export default function DashboardLayout() {
         <main className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
           <Outlet />
         </main>
-        <BottomNav unread={unread} onMenu={() => setMobileOpen(true)} />
+        {/* The listing form keeps its own Continue button at the bottom of the phone screen. */}
+        {!/^\/properties\/[^/]+$/.test(location.pathname) && <BottomNav unread={unread} onMenu={() => setMobileOpen(true)} />}
       </div>
     </div>
   );

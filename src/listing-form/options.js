@@ -1,11 +1,6 @@
 // Labels and choices for the listing form (dashboard and admin share this file).
 
 export const PURPOSE_LABELS = { sale: 'Sell', rent: 'Rent out', project: 'New project' };
-export const PURPOSE_HINTS = {
-  sale: 'A home, shop or plot you own: new booking or resale.',
-  rent: 'Flat, house, office or shop for rent.',
-  project: "A builder's new launch or under-construction project with several units.",
-};
 export const CATEGORY_LABELS = { residential: 'Residential', commercial: 'Commercial', land: 'Plot / Land' };
 export const TYPE_LABELS = { Apartment: 'Flat / Apartment' };
 
