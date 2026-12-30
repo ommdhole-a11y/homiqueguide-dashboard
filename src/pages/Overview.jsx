@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Circle, ArrowRight, Building, Users2, CalendarDays, ListChecks, Eye, Heart, MessageSquareText, HardHat, Wallet, Plus, Mic } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowRight, Building, Users2, CalendarDays, ListChecks, Eye, Heart, MessageSquareText, HardHat, Wallet, Plus, Mic, Download, ExternalLink, Share2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { app, SITE_URL } from '../lib/api';
+import { API_BASE, app, SITE_URL } from '../lib/api';
 import { inr } from '../lib/format';
 import { mainRole, roleLabel, sectionsFor } from '../lib/roles';
 import { Card, Stat, Loading, ErrorBox, useLoad, BarChart, HBars } from '../components/kit';
@@ -42,6 +42,28 @@ function Checklist({ account }) {
   );
 }
 
+// The builder's own page as a QR code: show it, share it or print it.
+function BuilderQr({ b }) {
+  const file = (name, get) => `${API_BASE}/public/india/builders/${b.slug}/${name}?${get ? 'download=1&' : ''}v=${encodeURIComponent(b.updatedAt)}`;
+  const page = `${SITE_URL}/builders/${b.slug}`;
+  const btn = 'px-3 py-2 text-xs';
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 text-body shadow-xl shadow-black/20 sm:flex-row sm:items-center">
+      <img src={file('qr-code.png')} width="144" height="144" alt={`QR code of the ${b.name} page`} className="mx-auto h-36 w-36 shrink-0 rounded-xl border border-slate-200 sm:mx-0" />
+      <div className="min-w-0">
+        <h2 className="break-words text-base font-extrabold text-heading">Your page QR</h2>
+        <p className="mt-1 text-sm">Buyers scan it and see {b.projects === 1 ? 'your project' : `all ${b.projects || 'your'} projects`} with prices and your number.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href={file('qr.png', true)} className={`${btn} btn-primary`}><Download aria-hidden="true" className="h-4 w-4" /> QR card</a>
+          <a href={file('qr.pdf', true)} className={`${btn} btn-outline`}><Download aria-hidden="true" className="h-4 w-4" /> PDF to print</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${b.name}: see our projects, prices and photos\n${page}`)}`} target="_blank" rel="noopener noreferrer" className={`${btn} btn-outline`}><Share2 aria-hidden="true" className="h-4 w-4" /> WhatsApp</a>
+          <a href={page} target="_blank" rel="noopener noreferrer" className={`${btn} btn-outline`}><ExternalLink aria-hidden="true" className="h-4 w-4" /> Open page</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Overview() {
   const { account } = useAuth();
   const [params] = useSearchParams();
@@ -50,6 +72,8 @@ export default function Overview() {
 
   const hero = (
     <section className="relative animate-fadeUp overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep via-[#2E1FA6] to-brand-purple p-6 text-white sm:p-8">
+      <div className={data?.builderPage ? 'grid items-center gap-6 xl:grid-cols-[1fr_minmax(0,460px)]' : ''}>
+      <div className="min-w-0">
       <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
       <p className="text-sm text-white/70">{greeting()}</p>
       <h1 className="mt-1 text-2xl font-extrabold tracking-tight !text-white sm:text-3xl">
@@ -61,6 +85,9 @@ export default function Overview() {
         {s.has('properties') && <a href={`${SITE_URL}/list-property-with-ai`} className="btn bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25"><Mic className="h-4 w-4" /> List by voice <span className="rounded bg-emerald-400 px-1.5 text-[10px] font-bold uppercase text-emerald-950">New</span></a>}
         {s.has('saved') && <a href={`${SITE_URL}/properties`} className="btn bg-white text-primary-deep hover:bg-white/90">Browse properties</a>}
         {s.has('partnerProjects') && <Link to="/partner" className="btn bg-white text-primary-deep hover:bg-white/90">Register a buyer</Link>}
+      </div>
+      </div>
+      {data?.builderPage && <BuilderQr b={data.builderPage} />}
       </div>
     </section>
   );
