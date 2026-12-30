@@ -51,6 +51,7 @@ export const STAGES = [
 export const stageTone = (s) => STAGES.find((x) => x.value === s)?.tone || 'gray';
 const SOURCE = {
   property_enquiry: 'Website enquiry',
+  builder_page: 'Your builder page',
   site_visit_request: 'Visit request',
   channel_partner: 'Channel partner',
   walk_in: 'Walk-in',
