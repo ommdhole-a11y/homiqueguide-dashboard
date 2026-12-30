@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, ExternalLink, Receipt } from 'lucide-react';
 import { app, SITE_URL } from '../lib/api';
 import { fmtDate } from '../lib/format';
-import { AUDIENCE_PAGE, PROMO_LABEL, SUB_LABEL, SUB_TONE, gstNote, rupees } from '../lib/billing';
+import { AUDIENCE_PAGE, PROMO_LABEL, SUB_LABEL, SUB_TONE, gstNote, perDay, rupees } from '../lib/billing';
 import { PageHeader, Card, Badge, Loading, useLoad, ErrorBox, useAction } from '../components/kit';
 import { Alert, Field, TextInput, Spinner } from '../components/ui';
 
@@ -30,10 +30,10 @@ export default function Packages() {
             <h2 className="pr-28 text-lg font-bold text-heading">{p.name}</h2>
             <p className="mt-1 text-sm text-muted">{p.description}</p>
             <p className="mt-3 text-2xl font-extrabold text-heading">{p.price == null ? 'On request' : p.price === 0 ? 'Free' : rupees(p.price)}</p>
-            {p.price > 0 && <p className="text-sm text-muted">{p.durationDays} days · {gstNote(p)}</p>}
+            {p.price > 0 && <p className="text-sm text-muted">{p.durationDays} days · {gstNote(p)}{perDay(p)}</p>}
             {p.leads && <p className="mt-3 rounded-xl bg-primary-light px-3 py-2 text-sm font-semibold text-primary-deep">{p.leads} leads</p>}
             <ul className="mt-4 flex-1 space-y-2 text-sm">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" /> {f}</li>)}</ul>
-            {p.price === 0 ? null : p.canBuy ? <Link to={`/checkout?plan=${p.code}`} onClick={() => opened(p)} className="btn-primary mt-5">Choose {p.name}</Link>
+            {p.price === 0 ? null : p.canBuy ? <Link to={`/checkout?plan=${p.code}`} onClick={() => opened(p)} className="btn-primary mt-5">Buy now</Link>
               : <a href={`${SITE_URL}/packages/${AUDIENCE_PAGE[p.audience]}#talk`} onClick={() => opened(p)} className="btn-outline mt-5">{p.price == null ? 'Get a quote' : 'Ask for a call'}</a>}
           </section>
         ))}

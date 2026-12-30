@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building, Check, CheckCircle2 } from 'lucide-react';
 import { app, fileUrl, SITE_URL } from '../lib/api';
 import { inr } from '../lib/format';
-import { AUDIENCE_PAGE, gstNote, rupees } from '../lib/billing';
+import { AUDIENCE_PAGE, gstNote, perDay, rupees } from '../lib/billing';
 import { Modal } from './kit';
 
 const ASK = {
@@ -47,7 +47,7 @@ export default function PromotePopup({ first, live = false, onDone }) {
       <section aria-live="polite" className="mt-4 rounded-2xl border-2 border-primary p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-sm font-semibold text-primary">{r.reason || 'Suggested for this listing'}</p><p className="text-xl font-extrabold text-heading">{plan.name}</p></div>
-          <p className="text-right"><b className="block text-2xl text-heading">{plan.price == null ? 'On request' : rupees(plan.price)}</b><span className="text-xs text-muted">{plan.price == null ? 'Written quote' : `${plan.durationDays} days · ${gstNote(plan)}`}</span></p>
+          <p className="text-right"><b className="block text-2xl text-heading">{plan.price == null ? 'On request' : rupees(plan.price)}</b><span className="text-xs text-muted">{plan.price == null ? 'Written quote' : `${plan.durationDays} days · ${gstNote(plan)}${perDay(plan)}`}</span></p>
         </div>
         <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">{plan.leads && <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />{plan.leads} leads</li>}{plan.features.slice(0, 6).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />{f}</li>)}</ul>
       </section>

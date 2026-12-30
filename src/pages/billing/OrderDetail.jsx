@@ -73,8 +73,15 @@ function Upi({ o, busy, fields, send }) {
   return (
     <Card className="mt-5" title="Pay by UPI">
       <form className="space-y-4 text-sm" onSubmit={(e) => { e.preventDefault(); send(utr.trim()); }}>
-        <p>1. Send exactly <strong>{rupees(o.total)}</strong> to <strong className="select-all">{o.client.upiId}</strong> ({o.client.upiName}) and write <strong className="select-all">{o.number}</strong> in the note.</p>
-        <a href={o.client.link} className="btn-outline sm:hidden">Open UPI app</a>
+        <div className="flex flex-col items-center gap-5 rounded-2xl bg-slate-50 p-5 sm:flex-row sm:items-start">
+          {o.client.qr && <img src={o.client.qr} alt={`UPI QR code to pay ${rupees(o.total)} to ${o.client.upiName}`} width="208" height="208" className="h-52 w-52 shrink-0 rounded-xl border border-slate-200 bg-white p-2" />}
+          <div className="w-full min-w-0 space-y-3">
+            <p className="font-semibold text-heading">1. Scan with any UPI app, or pay to this UPI ID</p>
+            <dl className="space-y-2">{[['Pay to', o.client.upiName], ['Amount', rupees(o.total)], ['UPI ID', o.client.upiId], ['Note', o.number]].map(([l, v]) => <div key={l} className="flex justify-between gap-4 border-b border-slate-200 pb-2"><dt className="text-muted">{l}</dt><dd className="min-w-0 select-all break-all text-right font-bold text-heading">{v}</dd></div>)}</dl>
+            <a href={o.client.link} className="btn-primary w-full sm:hidden">Pay {rupees(o.total)} in UPI app</a>
+            <p className="text-muted">Your UPI app may show the account holder&apos;s name instead of {o.client.upiName}. Check that the UPI ID is the same.</p>
+          </div>
+        </div>
         <Field id="utr" label="2. Type the UTR / reference number from your UPI app" error={fields.utr}><TextInput id="utr" value={utr} maxLength={22} onChange={(e) => setUtr(e.target.value)} error={fields.utr} /></Field>
         <button className="btn-primary" disabled={busy || utr.trim().length < 10}>{busy && <Spinner />} Send for checking</button>
         <p className="text-muted">We never ask for your UPI PIN or OTP.</p>
