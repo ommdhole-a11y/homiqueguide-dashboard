@@ -1,4 +1,4 @@
-import { Home, KeyRound, Building, UserRound, BadgeCheck, Building2, HardHat, Handshake } from 'lucide-react';
+import { Home, KeyRound, Building, UserRound, BadgeCheck, Building2, HardHat } from 'lucide-react';
 
 // Labels and short descriptions for every account type the API accepts.
 export const ACCOUNT_TYPES = [
@@ -9,7 +9,6 @@ export const ACCOUNT_TYPES = [
   { key: 'broker', label: 'Broker', text: 'Independent property broker', Icon: BadgeCheck },
   { key: 'agency', label: 'Agency', text: 'Brokerage firm with a team', Icon: Building2, company: true },
   { key: 'developer', label: 'Builder / Developer', text: 'Projects, inventory and sales', Icon: HardHat, company: true },
-  { key: 'channel_partner', label: 'Channel Partner', text: 'Register leads for developer projects', Icon: Handshake },
 ];
 
 export const roleLabel = (key) => ACCOUNT_TYPES.find((t) => t.key === key)?.label || 'Member';
@@ -18,7 +17,7 @@ export const LISTING_ROLES = ['owner', 'agent', 'broker', 'agency', 'developer']
 export const SEEKER_ROLES = ['buyer', 'tenant'];
 
 // The role shown next to the name: the most senior one the account has.
-const RANK = ['developer', 'agency', 'broker', 'agent', 'channel_partner', 'owner', 'buyer', 'tenant'];
+const RANK = ['developer', 'agency', 'broker', 'agent', 'owner', 'buyer', 'tenant'];
 export const mainRole = (account) => RANK.find((r) => account.roles.includes(r)) || account.primaryRole;
 
 // Which dashboard sections an account sees: everything its roles need, all at
@@ -33,10 +32,9 @@ export function sectionsFor(account) {
   if (has(...SEEKER_ROLES)) ['enquiries', 'myVisits', 'searches'].forEach((x) => s.add(x));
   if (lister) ['leads', 'visits', 'followups', 'analytics'].forEach((x) => s.add(x));
   if (orgs.length) s.add('team');
-  if (orgs.some((o) => o.type === 'developer')) ['projects', 'partners'].forEach((x) => s.add(x));
-  // Buyers, tenants and partners never see packages.
+  if (orgs.some((o) => o.type === 'developer')) s.add('projects');
+  // Buyers and tenants never see packages.
   if (has(...LISTING_ROLES)) ['packages', 'billing'].forEach((x) => s.add(x));
-  if (has('channel_partner')) ['programme', 'partnerProjects', 'partnerLeads', 'partnerCommissions', 'visits'].forEach((x) => s.add(x));
-  if (has('agent', 'broker', 'agency', 'developer', 'channel_partner')) s.add('verification');
+  if (has('agent', 'broker', 'agency', 'developer')) s.add('verification');
   return s;
 }

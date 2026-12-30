@@ -27,10 +27,6 @@ import Team from './pages/business/Team';
 import Invite from './pages/business/Invite';
 import Projects from './pages/business/Projects';
 import ProjectDetail from './pages/business/ProjectDetail';
-import Partners from './pages/business/Partners';
-import PartnerHome from './pages/partner/PartnerHome';
-import PartnerLeads from './pages/partner/PartnerLeads';
-import PartnerCommissions from './pages/partner/PartnerCommissions';
 import Messages from './pages/chat/Messages';
 import MyVisits from './pages/buyer/MyVisits';
 import Searches from './pages/buyer/Searches';
@@ -39,7 +35,6 @@ import ListingTools from './pages/properties/ListingTools';
 import Checkout from './pages/billing/Checkout';
 import Orders from './pages/billing/Orders';
 import OrderDetail from './pages/billing/OrderDetail';
-import Programme from './pages/partner/Programme';
 import { sectionsFor } from './lib/roles';
 
 function Splash() {
@@ -119,7 +114,6 @@ export default function App() {
             <Route path="checkout" element={<Checkout />} />
             <Route path="orders" element={<Orders />} />
             <Route path="orders/:id" element={<OrderDetail />} />
-            <Route path="partner-programme" element={<Programme />} />
             <Route path="leads" element={<Section name="leads"><LeadsList /></Section>} />
             <Route path="leads/:id" element={<LeadDetail />} />
             <Route path="visits" element={<Section name="visits"><Visits /></Section>} />
@@ -128,10 +122,6 @@ export default function App() {
             <Route path="team" element={<Team />} />
             <Route path="projects" element={<Section name="projects"><Projects /></Section>} />
             <Route path="projects/:projectId" element={<Section name="projects"><ProjectDetail /></Section>} />
-            <Route path="partners" element={<Section name="partners"><Partners /></Section>} />
-            <Route path="partner" element={<Section name="partnerProjects"><PartnerHome /></Section>} />
-            <Route path="partner/leads" element={<Section name="partnerLeads"><PartnerLeads /></Section>} />
-            <Route path="partner/commissions" element={<Section name="partnerCommissions"><PartnerCommissions /></Section>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

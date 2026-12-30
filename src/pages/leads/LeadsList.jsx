@@ -53,7 +53,6 @@ const SOURCE = {
   property_enquiry: 'Website enquiry',
   builder_page: 'Your builder page',
   site_visit_request: 'Visit request',
-  channel_partner: 'Channel partner',
   walk_in: 'Walk-in',
   phone: 'Phone call',
   referral: 'Referral',
@@ -231,7 +230,7 @@ export default function LeadsList() {
                       <tr key={l.id} className="cursor-pointer hover:bg-primary-light/30" onClick={() => navigate(`/leads/${l.id}`)}>
                         <td className="px-5 py-3">
                           <Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:text-primary" onClick={(e) => e.stopPropagation()}>{l.name}</Link>
-                          <p className="text-xs text-muted">{sourceLabel(l.source)}{l.fromPartner ? ' · via partner' : ''}</p>
+                          <p className="text-xs text-muted">{sourceLabel(l.source)}</p>
                         </td>
                         <td className="max-w-[300px] px-3 py-3">
                           {l.propertyId ? (

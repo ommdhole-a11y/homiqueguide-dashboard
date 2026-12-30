@@ -93,7 +93,7 @@ export default function Profile() {
           </div>
         </section>
 
-        {(account.isCompany || ['agent', 'broker', 'channel_partner'].some((r) => account.roles.includes(r))) && (
+        {(account.isCompany || ['agent', 'broker'].some((r) => account.roles.includes(r))) && (
           <section className="card p-6">
             <h2 className="font-bold">{account.isCompany ? 'Company details' : 'Business details'}</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">

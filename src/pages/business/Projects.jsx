@@ -18,7 +18,7 @@ export default function Projects() {
     <div>
       <PageHeader
         title="Projects"
-        subtitle={`${org.name} · inventory, bookings and partner leads per project`}
+        subtitle={`${org.name} · inventory, bookings per project`}
         actions={canEdit && <button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New project</button>}
       />
       {loading && !data ? (

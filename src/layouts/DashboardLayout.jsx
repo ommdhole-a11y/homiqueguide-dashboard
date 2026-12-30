@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, UserRound, ShieldCheck, LogOut, Menu, X, ChevronDown, ExternalLink, Building, Users2, CalendarDays,
-  Globe, Plus, BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Handshake, Wallet, BadgeCheck, ListChecks,
+  Globe, Plus, BellRing, Bell, BarChart3, Heart, MessageSquareText, UsersRound, HardHat, Wallet, BadgeCheck, ListChecks,
   MessagesSquare, CalendarCheck, BellPlus, Sparkles, Receipt,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -26,13 +26,8 @@ const NAV = [
   { key: 'analytics', to: '/analytics', label: 'Analytics', Icon: BarChart3 },
   { key: 'packages', to: '/packages', label: 'Packages', Icon: Sparkles },
   { key: 'billing', to: '/orders', label: 'Billing', Icon: Receipt },
-  { key: 'programme', to: '/partner-programme', label: 'Partner programme', Icon: Handshake },
   { key: 'team', to: '/team', label: 'Team', Icon: UsersRound },
   { key: 'projects', to: '/projects', label: 'Projects', Icon: HardHat },
-  { key: 'partners', to: '/partners', label: 'Channel partners', Icon: Handshake },
-  { key: 'partnerProjects', to: '/partner', label: 'Developer projects', Icon: HardHat },
-  { key: 'partnerLeads', to: '/partner/leads', label: 'My registered leads', Icon: Users2 },
-  { key: 'partnerCommissions', to: '/partner/commissions', label: 'Commissions', Icon: Wallet },
   { key: 'notifications', to: '/notifications', label: 'Notifications', Icon: BellRing },
 ];
 const SETTINGS = [
@@ -164,11 +159,11 @@ function BottomNav({ unread, onMenu }) {
   const pick = (keys) => NAV.find((n) => keys.includes(n.key) && sections.has(n.key));
   const items = [
     NAV[0],
-    pick(['properties', 'saved', 'partnerProjects']),
-    pick(['leads', 'enquiries', 'partnerLeads']),
+    pick(['properties', 'saved']),
+    pick(['leads', 'enquiries']),
     NAV.find((n) => n.key === 'notifications'),
   ].filter(Boolean);
-  const short = { 'Saved properties': 'Saved', 'My enquiries': 'Enquiries', 'My properties': 'Properties', 'Developer projects': 'Projects', 'My registered leads': 'Leads', Notifications: 'Alerts' };
+  const short = { 'Saved properties': 'Saved', 'My enquiries': 'Enquiries', 'My properties': 'Properties', Notifications: 'Alerts' };
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick links">
       <div className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }}>

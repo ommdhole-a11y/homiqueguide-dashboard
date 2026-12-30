@@ -78,7 +78,7 @@ function Book({ open, onClose, project, units, onDone }) {
             options={[{ value: '', label: 'Choose a unit' }, ...free.map((u) => ({ value: u.id, label: `${u.unit_no} · ${u.bhk ?? '-'} BHK · ${inr(u.price)}` }))]}
           />
         </Field>
-        <Field id="bl" label="From lead (optional)" hint="Choosing a channel partner's lead creates their commission.">
+        <Field id="bl" label="From lead (optional)">
           <Select
             id="bl"
             value={f.leadId}
@@ -86,7 +86,7 @@ function Book({ open, onClose, project, units, onDone }) {
               const l = leads.data?.data.find((x) => x.id === v);
               setF((s) => ({ ...s, leadId: v, buyerName: l?.name || s.buyerName, buyerPhone: l?.phone || s.buyerPhone }));
             }}
-            options={[{ value: '', label: 'No lead' }, ...(leads.data?.data || []).map((l) => ({ value: l.id, label: `${l.name}${l.fromPartner ? ' (partner)' : ''}` }))]}
+            options={[{ value: '', label: 'No lead' }, ...(leads.data?.data || []).map((l) => ({ value: l.id, label: `${l.name}` }))]}
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -220,7 +220,6 @@ export default function ProjectDetail() {
                     <p className="font-semibold text-heading">{b.unit_no} · {b.buyer_name}</p>
                     <p className="text-xs text-muted">
                       {fmtDate(b.booked_at)} · {inr(b.amount)}
-                      {b.partner_name ? ` · partner ${b.partner_name}${b.commission != null ? `, commission ${inr(b.commission)} (${b.commission_status})` : ''}` : ''}
                     </p>
                   </div>
                   <Badge tone={b.status === 'booked' ? 'green' : 'gray'}>{b.status}</Badge>
@@ -274,7 +273,7 @@ export default function ProjectDetail() {
       </Modal>
       <Modal open={modal === 'delete'} onClose={() => setModal(null)} title="Delete this project?"
         footer={<><button className="btn-outline" onClick={() => setModal(null)}>Cancel</button><button className="btn-danger" onClick={async () => { if (await a.run(() => app.del(`/projects/${p.id}`))) navigate('/projects'); else setModal(null); }}>Delete</button></>}>
-        <p className="text-sm text-body">The project is removed from your list and your partners' list. Projects with active bookings cannot be deleted.</p>
+        <p className="text-sm text-body">The project is removed from your list. Projects with active bookings cannot be deleted.</p>
       </Modal>
     </div>
   );

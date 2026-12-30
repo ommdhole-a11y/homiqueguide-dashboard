@@ -18,7 +18,7 @@ function Checklist({ account }) {
     { done: Boolean(p.avatarUrl), label: 'Profile photo or logo added', to: '/settings/profile' },
     { done: Boolean(p.city), label: 'City added to profile', to: '/settings/profile' },
     { done: account.hasPassword, label: 'Password set', to: '/settings/security' },
-    ...(['agent', 'broker', 'agency', 'developer', 'channel_partner'].some((r) => account.roles.includes(r))
+    ...(['agent', 'broker', 'agency', 'developer'].some((r) => account.roles.includes(r))
       ? [{ done: account.verified || account.organizations.some((o) => o.verified), label: 'RERA verification', to: '/settings/verification' }]
       : []),
   ];
@@ -84,7 +84,6 @@ export default function Overview() {
         {s.has('properties') && <Link to="/properties/new" className="btn bg-white text-primary-deep hover:bg-white/90"><Plus className="h-4 w-4" /> Post a property</Link>}
         {s.has('properties') && <a href={`${SITE_URL}/list-property-with-ai`} className="btn bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25"><Mic className="h-4 w-4" /> List by voice <span className="rounded bg-emerald-400 px-1.5 text-[10px] font-bold uppercase text-emerald-950">New</span></a>}
         {s.has('saved') && <a href={`${SITE_URL}/properties`} className="btn bg-white text-primary-deep hover:bg-white/90">Browse properties</a>}
-        {s.has('partnerProjects') && <Link to="/partner" className="btn bg-white text-primary-deep hover:bg-white/90">Register a buyer</Link>}
       </div>
       </div>
       {data?.page && <PageQr b={data.page} />}
@@ -96,7 +95,6 @@ export default function Overview() {
   if (error) return <div className="space-y-6">{hero}<ErrorBox error={error} onRetry={reload} /></div>;
   const d = data;
   const sum = (k) => d.series.reduce((t, x) => t + x[k], 0);
-  const commission = (st) => d.partner.commissions.find((c) => c.status === st)?.amount || 0;
   const unit = (st) => d.developer?.units.find((u) => u.status === st)?.n || 0;
 
   return (
@@ -134,15 +132,6 @@ export default function Overview() {
           <Stat label="Units available" value={unit('available')} tone="green" />
           <Stat label="Units booked / sold" value={unit('booked') + unit('sold')} tone="amber" />
           <Stat label="Booking value" value={inr(d.developer.bookings.value)} hint={`${d.developer.bookings.n} bookings`} tone="blue" />
-        </div>
-      )}
-
-      {s.has('partnerProjects') && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Link to="/partner/leads"><Stat label="Leads registered" value={d.partner.leads} Icon={Users2} /></Link>
-          <Stat label="Bookings" value={d.partner.bookings} tone="green" />
-          <Link to="/partner/commissions"><Stat label="Commission pending" value={inr(commission('pending') + commission('approved'))} Icon={Wallet} tone="amber" /></Link>
-          <Link to="/partner/commissions"><Stat label="Commission paid" value={inr(commission('paid'))} tone="green" /></Link>
         </div>
       )}
 

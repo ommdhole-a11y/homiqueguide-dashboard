@@ -106,7 +106,6 @@ export default function LeadDetail() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-extrabold tracking-tight">{lead.name}</h1>
             <Badge tone={stageTone(lead.stage)}>{lead.stageLabel}</Badge>
-            {lead.fromPartner && <Badge tone="blue">Channel partner lead</Badge>}
           </div>
           <p className="mt-1 text-sm text-muted">{sourceLabel(lead.source)} · received {fmtDateTime(lead.createdAt)}</p>
         </div>
