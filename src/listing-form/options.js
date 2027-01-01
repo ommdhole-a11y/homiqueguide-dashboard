@@ -66,4 +66,4 @@ export const priceText = (p) => {
 };
 
 // Smaller copy (640 px box) of a stored photo, for previews.
-export const thumbOf = (url) => (url && url.endsWith('.webp') ? url.replace(/\.webp$/, '-640.webp') : url);
+export const thumbOf = (url) => (url ? url.replace(/\.webp(?=$|\?)/, '-640.webp') : url);

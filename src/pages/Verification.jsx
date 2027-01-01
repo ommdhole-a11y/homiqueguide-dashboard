@@ -12,6 +12,7 @@ export default function Verification() {
   const { account } = useAuth();
   const adminOrgs = account.organizations.filter((o) => ['owner', 'admin'].includes(o.role));
   const [f, setF] = useState({ organizationId: '', reraNumber: account.profile.reraNumber || '', reraState: '', documentUrl: '' });
+  const [viewUrl, setViewUrl] = useState(''); // opens the private file for a short time
   const [uploading, setUploading] = useState(false);
   const [ok, setOk] = useState(false);
   const a = useAction();
@@ -25,6 +26,7 @@ export default function Verification() {
     try {
       const r = await uploadFile(file);
       setF((s) => ({ ...s, documentUrl: r.url }));
+      setViewUrl(r.viewUrl || r.url);
     } catch (e) {
       a.setError(e.message);
     } finally {
@@ -64,7 +66,7 @@ export default function Verification() {
                 {uploading ? <Spinner /> : <Upload className="h-4 w-4" />} {f.documentUrl ? 'Replace file' : 'Upload file'}
                 <input id="vd" type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => upload(e.target.files[0])} />
               </label>
-              {f.documentUrl && <a href={fileUrl(f.documentUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary"><FileText className="h-4 w-4" /> Uploaded</a>}
+              {f.documentUrl && <a href={fileUrl(viewUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary"><FileText className="h-4 w-4" /> Uploaded</a>}
             </div>
           </Field>
           <button className="btn-primary" disabled={a.busy || uploading} onClick={submit}>{a.busy && <Spinner />} Send for review</button>

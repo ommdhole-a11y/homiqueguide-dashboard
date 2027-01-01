@@ -1,0 +1,70 @@
+name: Deploy to VPS
+
+# Every push to main is checked, then built and released on the VPS.
+#
+# The VPS still pulls this repository by itself, so the release from here is
+# off. To use it like the other sites: add the secrets VPS_SSH_KEY and
+# VPS_KNOWN_HOSTS, stop the pull on the VPS, then set the repository variable
+# DEPLOY_FROM_ACTIONS to true.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Nothing is released unless this passes. It also runs on every pull request.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  deploy:
+    needs: check
+    if: vars.DEPLOY_FROM_ACTIONS == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: deploy-dashboard
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      # The key is restricted on the server: it can only run the deploy
+      # script, and only for the app name sent here.
+      - name: Deploy dashboard
+        # Retries only when the SSH connection itself fails (exit 255), e.g. a
+        # connection that never opens. A failing deploy script is not retried.
+        run: |
+          for attempt in 1 2 3; do
+            set +e
+            ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+              root@187.127.174.190 dashboard
+            code=$?
+            set -e
+            if [ "$code" != 255 ]; then exit "$code"; fi
+            echo "SSH connection failed (attempt $attempt), retrying in 20s"
+            sleep 20
+          done
+          exit 255
+
+      - name: Check site is up
+        run: |
+          sleep 5
+          curl -fsS -o /dev/null -w "%{http_code}\n" --retry 5 --retry-delay 5 --retry-all-errors "https://my.homiqueguide.com/"

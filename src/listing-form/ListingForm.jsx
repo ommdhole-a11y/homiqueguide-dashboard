@@ -2,7 +2,7 @@
 // admin panel (the admin copy is synced from here: npm run sync:listing-form).
 // Everything app-specific comes in through `adapter`:
 //   meta(), get(id), create(body), update(id, body), saveMedia(id, items),
-//   upload(file, use, listingId) -> { url, kind }   use: 'listing' | 'document'
+//   upload(file, use, listingId) -> { url, kind, viewUrl? }   use: 'listing' | 'document'
 //     (listingId lets the server name photos after the listing, for SEO)
 //   fileUrl(url), publicUrl(listing)
 //   places(path) -> city, area and approval lookups (/public/india/places/…)
@@ -130,6 +130,7 @@ function AreaInput({ id, label, value, onChange, error, unit, setUnit }) {
   );
 }
 
+// viewUrl opens a private file (papers, new PDFs) for a short time; url is what gets saved.
 // Thumbnails show the whole photo (object-contain): nothing is ever cropped.
 function MediaList({ items, onChange, disabled, fileUrl }) {
   const move = (i, d) => {
@@ -142,12 +143,12 @@ function MediaList({ items, onChange, disabled, fileUrl }) {
       {items.map((m, i) => (
         <li key={m.url} className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
           {isPdf(m.url) ? (
-            <a href={fileUrl(m.url)} target="_blank" rel="noreferrer" className="flex aspect-[4/3] flex-col items-center justify-center gap-1 text-sm text-body">
+            <a href={fileUrl(m.viewUrl || m.url)} target="_blank" rel="noreferrer" className="flex aspect-[4/3] flex-col items-center justify-center gap-1 text-sm text-body">
               <FileText className="h-8 w-8 text-primary" /> PDF
             </a>
           ) : (
-            <a href={fileUrl(m.url)} target="_blank" rel="noreferrer" className="block bg-slate-100" title="Open full photo">
-              <img src={fileUrl(thumbOf(m.url))} alt={m.caption || ''} loading="lazy" className="aspect-[4/3] w-full object-contain" />
+            <a href={fileUrl(m.viewUrl || m.url)} target="_blank" rel="noreferrer" className="block bg-slate-100" title="Open full photo">
+              <img src={fileUrl(thumbOf(m.viewUrl || m.url))} alt={m.caption || ''} loading="lazy" className="aspect-[4/3] w-full object-contain" />
             </a>
           )}
           {i === 0 && m.kind === 'image' && (
@@ -772,12 +773,12 @@ export default function ListingForm({ adapter, mode = 'owner', id, step: rawStep
                     <div>
                       {plans.length > 0 && <div className="mb-3"><MediaList items={plans} fileUrl={adapter.fileUrl} onChange={(list, local) => replaceKind('floor_plan', list, local)} disabled={readOnly} /></div>}
                       <Uploader label="Add floor plan" hint="Photo or PDF" accept="image/*,application/pdf" use="listing" upload={uploadFor} disabled={readOnly}
-                        onUploaded={(files) => replaceKind('floor_plan', [...plans, ...files.map((f) => ({ url: f.url, caption: '' }))])} />
+                        onUploaded={(files) => replaceKind('floor_plan', [...plans, ...files.map((f) => ({ url: f.url, viewUrl: f.viewUrl, caption: '' }))])} />
                     </div>
                     <div>
                       {docs.length > 0 && <div className="mb-3"><MediaList items={docs} fileUrl={adapter.fileUrl} onChange={(list, local) => replaceKind('document', list, local)} disabled={readOnly} /></div>}
                       <Uploader label="Add document" hint="Private. Only you and our team see it." accept="application/pdf,image/*" use="document" upload={uploadFor} disabled={readOnly}
-                        onUploaded={(files) => replaceKind('document', [...docs, ...files.map((f) => ({ url: f.url, caption: '' }))])} />
+                        onUploaded={(files) => replaceKind('document', [...docs, ...files.map((f) => ({ url: f.url, viewUrl: f.viewUrl, caption: '' }))])} />
                     </div>
                   </>
                 )}
