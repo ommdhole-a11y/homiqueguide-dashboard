@@ -29,7 +29,7 @@ function Form({ data, busyPrice, coupon, setCoupon, wanted }) {
   const navigate = useNavigate();
   const { refresh } = useAuth();
   const a = useAction();
-  const [b, setB] = useState(data.billing);
+  const [b, setB] = useState({ ...data.billing, whatsapp: data.billing.whatsapp !== false });
   const [propertyId, setPropertyId] = useState(properties?.some((p) => p.id === wanted) ? wanted : properties?.length === 1 ? properties[0].id : '');
   const [provider, setProvider] = useState(providers[0]?.key || '');
   const [accept, setAccept] = useState(false);
@@ -79,6 +79,8 @@ function Form({ data, busyPrice, coupon, setCoupon, wanted }) {
               {text('postalCode', 'PIN code', { inputMode: 'numeric', maxLength: 6, autoComplete: 'postal-code' })}
               {text('gstin', 'Your GSTIN (optional)', { maxLength: 15 })}
             </div>
+            <p className="mt-4 text-sm text-body">We send the receipt to your email.</p>
+            <label className="mt-2 flex items-start gap-2.5 text-sm"><input type="checkbox" checked={b.whatsapp} onChange={(e) => setB({ ...b, whatsapp: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" /><span>Also send it on WhatsApp to this mobile number</span></label>
           </Card>
           {q.total > 0 && providers.length > 1 && (
             <Card title="How do you want to pay?"><div className="space-y-2">{providers.map((p) => <label key={p.key} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${provider === p.key ? 'border-primary bg-primary-light' : 'border-slate-200'}`}><input type="radio" name="provider" checked={provider === p.key} onChange={() => setProvider(p.key)} className="accent-primary" /> {p.label}</label>)}</div></Card>

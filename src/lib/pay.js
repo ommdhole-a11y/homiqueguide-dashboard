@@ -26,7 +26,7 @@ export async function payWithRazorpay(order, client) {
       },
       modal: { confirm_close: true, ondismiss: () => { if (!over) no(new Error('You closed the payment window before the payment was finished. If money has left your account, do not pay again: press “Check payment”.')); } },
     });
-    w.on('payment.failed', (e) => { over = true; no(new Error(e.error?.description || 'The payment did not go through. Nothing was started.')); w.close(); });
+    w.on('payment.failed', (e) => { over = true; no(new Error(`The payment did not go through. ${e.error?.description || 'Nothing was started.'}`)); w.close(); });
     w.open();
   });
 }
