@@ -21,9 +21,13 @@ export default function OrderDetail() {
   const waiting = o && ['created', 'failed'].includes(o.status) && o.provider === 'razorpay';
   useEffect(() => {
     if (!waiting || tries >= 6) return undefined;
-    const t = setTimeout(() => { setTries(tries + 1); reload(); }, 5000);
-    return () => clearTimeout(t);
-  }, [waiting, tries, reload]);
+    // The first and the last look ask Razorpay itself, the others only our server.
+    const ask = tries === 0 || tries === 5 ? app.post(`/orders/${id}/check`).catch(() => {}) : Promise.resolve();
+    let t;
+    let live = true;
+    ask.then(() => { if (live) t = setTimeout(() => { setTries(tries + 1); reload(); }, tries === 0 ? 1000 : 5000); });
+    return () => { live = false; clearTimeout(t); };
+  }, [waiting, tries, reload, id]);
   if (loading && !o) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
 
@@ -44,6 +48,7 @@ export default function OrderDetail() {
         {(a.error || state?.error) && !PAID.includes(o.status) && <div className="mt-4 text-left"><Alert>{a.error || state.error}</Alert></div>}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {o.client && o.provider === 'razorpay' && <button className="btn-primary" disabled={a.busy} onClick={() => run(() => payWithRazorpay(o, o.client))}>{a.busy && <Spinner />} Pay {rupees(o.total)}</button>}
+          {waiting && <button className="btn-outline" disabled={a.busy} onClick={() => run(() => app.post(`/orders/${id}/check`))}>Check payment</button>}
           {o.client?.test && <><button className="btn-primary" disabled={a.busy} onClick={() => run(() => app.post(`/orders/${id}/confirm`, { result: 'ok' }))}>Test: payment works</button><button className="btn-outline" disabled={a.busy} onClick={() => run(() => app.post(`/orders/${id}/confirm`, { result: 'fail' }))}>Test: payment fails</button></>}
           {o.invoice && <a href={`${API_BASE}/app/orders/${id}/invoice.pdf`} className="btn-outline"><Download className="h-4 w-4" /> Download receipt</a>}
           {PAID.includes(o.status) && <Link to="/packages" className="btn-primary">My packages</Link>}
